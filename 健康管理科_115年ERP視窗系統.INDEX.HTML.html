@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>健康管理科 115年度 ERP 預算控帳視窗系統</title>
+<style>
+  :root {
+    --bg-desktop: #dde5f0;
+    --win-bg: #f8fafc;
+    --sidebar-bg: #1e293b;
+    --sidebar-hover: #334155;
+    --primary: #0284c7;
+    --primary-dark: #0369a1;
+    --border: #cbd5e1;
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+    --warning: #d97706;
+    --warning-bg: #fffbeb;
+    --success: #059669;
+    --success-bg: #ecfdf5;
+  }
+  * { box-sizing: border-box; font-family: "Microsoft JhengHei", "PingFang TC", -apple-system, sans-serif; }
+  body {
+    margin: 0; padding: 10px; background: var(--bg-desktop); color: var(--text-main);
+    height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .erp-window {
+    flex: 1; display: flex; flex-direction: column; background: var(--win-bg);
+    border: 1px solid #94a3b8; border-radius: 8px; box-shadow: 0 12px 32px rgba(15,23,42,0.2);
+    overflow: hidden;
+  }
+  .title-bar {
+    background: linear-gradient(90deg, #0f172a 0%, #1e3a8a 100%);
+    color: #fff; padding: 8px 16px; display: flex; align-items: center; justify-content: space-between;
+    user-select: none;
+  }
+  .title-left { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; letter-spacing: 0.5px; }
+  .title-badge { background: #38bdf8; color: #0f172a; font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 800; }
+  .win-controls { display: flex; gap: 8px; align-items: center; font-size: 12px; color: #cbd5e1; }
+  .win-dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  
+  .toolbar {
+    background: #f1f5f9; border-bottom: 1px solid var(--border); padding: 6px 14px;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .tool-btn {
+    background: #fff; border: 1px solid var(--border); border-radius: 5px; padding: 5px 11px;
+    font-size: 12.5px; font-weight: 600; color: var(--text-main); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s;
+  }
+  .tool-btn:hover { background: #e2e8f0; border-color: #94a3b8; }
+  .tool-btn.primary { background: var(--primary); color: #fff; border-color: var(--primary-dark); }
+  .tool-btn.primary:hover { background: var(--primary-dark); }
+  .toolbar-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+  
+  .main-body { flex: 1; display: flex; overflow: hidden; }
+  
+  .sidebar {
+    width: 245px; background: var(--sidebar-bg); color: #f8fafc; display: flex; flex-direction: column;
+    border-right: 1px solid #0f172a; user-select: none; overflow-y: auto;
+  }
+  .tree-header {
+    padding: 12px 14px 6px; font-size: 11px; font-weight: 700; color: #94a3b8;
+    text-transform: uppercase; letter-spacing: 0.8px;
+  }
+  .tree-node {
+    padding: 9px 14px; font-size: 13px; cursor: pointer; display: flex; align-items: center;
+    justify-content: space-between; border-left: 3px solid transparent; transition: 0.12s;
+  }
+  .tree-node:hover { background: var(--sidebar-hover); }
+  .tree-node.active { background: rgba(2,132,199,0.28); border-left-color: #38bdf8; font-weight: 700; color: #fff; }
+  .tree-sub { padding-left: 26px; font-size: 12.5px; color: #cbd5e1; }
+  .tree-sub.active { color: #fff; }
+  .node-tag {
+    font-size: 11px; padding: 1px 6px; border-radius: 10px; background: #334155; color: #e2e8f0;
+  }
+  .node-tag.alert { background: #dc2626; color: #fff; font-weight: 700; }
+  
+  .workspace {
+    flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #fff;
+  }
+  .breadcrumb {
+    padding: 8px 18px; background: #f8fafc; border-bottom: 1px solid var(--border);
+    font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center;
+  }
+  .breadcrumb strong { color: var(--text-main); }
+  .view-container { flex: 1; overflow-y: auto; padding: 18px; }
+  
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 14px; margin-bottom: 18px;
+  }
+  .kpi-card {
+    border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .kpi-title { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-bottom: 6px; }
+  .kpi-val { font-size: 22px; font-weight: 800; color: var(--text-main); font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 11.5px; margin-top: 6px; color: var(--text-muted); }
+  
+  .prog-wrap { width: 100%; height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; margin-top: 6px; }
+  .prog-fill { height: 100%; background: var(--primary); transition: width 0.3s; }
+  .prog-fill.danger { background: var(--danger); }
+  .prog-fill.warning { background: var(--warning); }
+  
+  .panel {
+    border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 18px; background: #fff;
+  }
+  .panel-header {
+    background: #f1f5f9; padding: 10px 14px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13.5px;
+  }
+  .filter-bar {
+    padding: 10px 14px; background: #f8fafc; border-bottom: 1px solid var(--border);
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+  }
+  .filter-bar input, .filter-bar select {
+    padding: 5px 9px; border: 1px solid var(--border); border-radius: 5px; font-size: 12.5px; background: #fff;
+  }
+  .table-scroll { overflow-x: auto; max-height: 520px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th {
+    background: #f8fafc; color: #334155; font-weight: 700; text-align: left; padding: 9px 10px;
+    border-bottom: 2px solid var(--border); position: sticky; top: 0; z-index: 2; white-space: nowrap;
+  }
+  td {
+    padding: 8px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: middle;
+  }
+  tr:hover td { background: #f1f5f9; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; font-family: Consolas, monospace; }
+  
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .pill-ok { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+  .pill-warn { background: var(--warning-bg); color: var(--warning); border: 1px solid #fde68a; }
+  .pill-bad { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+  .pill-info { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+  
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.5); display: none;
+    align-items: center; justify-content: center; z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-win {
+    background: #fff; width: 560px; max-width: 95vw; border-radius: 8px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.25); overflow: hidden; border: 1px solid var(--border);
+  }
+  .modal-head {
+    background: #1e293b; color: #fff; padding: 11px 16px; font-weight: 700; font-size: 14px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-body { padding: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 12.5px; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group.full { grid-column: span 2; }
+  .form-group label { font-weight: 700; color: #334155; }
+  .form-group input, .form-group select, .form-group textarea {
+    padding: 6px 8px; border: 1px solid var(--border); border-radius: 5px; font-size: 13px;
+  }
+  .modal-foot {
+    padding: 10px 16px; background: #f1f5f9; border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 8px;
+  }
+  
+  .status-bar {
+    background: #e2e8f0; border-top: 1px solid var(--border); padding: 4px 14px;
+    font-size: 11.5px; color: #334155; display: flex; justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+
+<div class="erp-window">
+  <div class="title-bar">
+    <div class="title-left">
+      <span class="title-badge">ERP 115</span>
+      <span>高雄市政府衛生局・健康管理科 預算控帳視窗系統</span>
+    </div>
+    <div class="win-controls">
+      <span>會計年度：115年</span>
+      <span>|</span>
+      <span>控帳引擎：已就緒 (460筆傳票)</span>
+      <span class="win-dot" style="background:#f59e0b;margin-left:8px;"></span>
+      <span class="win-dot" style="background:#10b981;"></span>
+      <span class="win-dot" style="background:#ef4444;"></span>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button class="tool-btn primary" onclick="openModal()">＋ 新增動支請購單</button>
+    <div class="toolbar-sep"></div>
+    <button class="tool-btn" onclick="switchView('dashboard')">📊 執行總覽儀表板</button>
+    <button class="tool-btn" onclick="switchView('ledger')">📑 經費動支流水帳</button>
+    <button class="tool-btn" onclick="switchView('budget')">🏦 預算科目控帳主檔</button>
+    <div class="toolbar-sep"></div>
+    <button class="tool-btn" onclick="exportCSV()">📥 匯出 ERP 標準 CSV</button>
+    <button class="tool-btn" onclick="resetData()">🔄 還原原始試帳資料</button>
+  </div>
+
+  <div class="main-body">
+    <div class="sidebar">
+      <div class="tree-header">🏢 組織架構與業務股別</div>
+      <div class="tree-node active" id="nav-dashboard" onclick="selectOrg('ALL', 'dashboard')">
+        <span>📁 健康管理科 (全科總覽)</span>
+        <span class="node-tag">4股</span>
+      </div>
+      <div class="tree-node tree-sub" id="nav-div-健促" onclick="selectOrg('健促', 'ledger')">
+        <span>├─ 健促股</span>
+        <span class="node-tag" id="badge-健促">正常</span>
+      </div>
+      <div class="tree-node tree-sub" id="nav-div-癌症" onclick="selectOrg('癌症', 'ledger')">
+        <span>├─ 癌症股</span>
+        <span class="node-tag" id="badge-癌症">緊縮</span>
+      </div>
+      <div class="tree-node tree-sub" id="nav-div-職場" onclick="selectOrg('職場', 'ledger')">
+        <span>├─ 職場股</span>
+        <span class="node-tag alert" id="badge-職場">超支</span>
+      </div>
+      <div class="tree-node tree-sub" id="nav-div-婦幼" onclick="selectOrg('婦幼', 'ledger')">
+        <span>└─ 婦幼股</span>
+        <span class="node-tag" id="badge-婦幼">正常</span>
+      </div>
+
+      <div class="tree-header">💳 財務控帳模組</div>
+      <div class="tree-node" id="nav-ledger" onclick="selectOrg('ALL', 'ledger')">
+        <span>🧾 經費動支明細帳</span>
+        <span class="node-tag" id="count-ledger">460</span>
+      </div>
+      <div class="tree-node" id="nav-budget" onclick="switchView('budget')">
+        <span>📒 預算用途別主檔</span>
+        <span class="node-tag">27科</span>
+      </div>
+      <div class="tree-node" id="nav-unverified" onclick="filterUnverified()">
+        <span>⏳ 待核銷未結案追蹤</span>
+        <span class="node-tag" id="count-unver">0</span>
+      </div>
+      <div class="tree-node" id="nav-overbudget" onclick="switchView('overbudget')">
+        <span>🚨 超支科目流用檢核</span>
+        <span class="node-tag alert" id="count-over">0</span>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <div class="breadcrumb">
+        <div id="breadcrumb-text">位置：<strong>健康管理科</strong> ＞ <strong>執行總覽儀表板</strong></div>
+        <div id="breadcrumb-hint">提示：點擊左側組織股別或表格列可一鍵鑽取對應明細</div>
+      </div>
+      <div class="view-container" id="view-container"></div>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <div id="status-left">就緒 | 115年度健康管理科 ERP 預算與動支控帳系統</div>
+    <div id="status-right">即時公式運算 (變更自動暫存於瀏覽器)</div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="expense-modal">
+  <div class="modal-win">
+    <div class="modal-head">
+      <span id="modal-title">新增經費動支傳票</span>
+      <span style="cursor:pointer" onclick="closeModal()">✕</span>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="f-id">
+      <div class="form-group">
+        <label>請購日期</label>
+        <input type="date" id="f-req-date">
+      </div>
+      <div class="form-group">
+        <label>承辦人</label>
+        <input type="text" id="f-person" placeholder="例如：薛慈雯">
+      </div>
+      <div class="form-group">
+        <label>所屬股別</label>
+        <select id="f-div">
+          <option value="健促">健促股</option>
+          <option value="癌症">癌症股</option>
+          <option value="職場">職場股</option>
+          <option value="婦幼">婦幼股</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>簽證編號</label>
+        <input type="text" id="f-cert" placeholder="例如：01255 或 00229-1">
+      </div>
+      <div class="form-group full">
+        <label>會計用途別科目 (自動連動預算主檔)</label>
+        <select id="f-account"></select>
+      </div>
+      <div class="form-group">
+        <label>動支階段</label>
+        <select id="f-stage">
+          <option value="請購">請購</option>
+          <option value="實支">實支</option>
+          <option value="預付">預付</option>
+          <option value="轉正">轉正</option>
+          <option value="勻支">勻支</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>請購 / 簽證金額 (元)</label>
+        <input type="number" id="f-req-amt" value="0">
+      </div>
+      <div class="form-group">
+        <label>核銷日期</label>
+        <input type="date" id="f-ver-date">
+      </div>
+      <div class="form-group">
+        <label>實支 / 核銷金額 (元)</label>
+        <input type="number" id="f-ver-amt" value="0">
+      </div>
+      <div class="form-group">
+        <label>憑單日期</label>
+        <input type="date" id="f-vou-date">
+      </div>
+      <div class="form-group">
+        <label>憑單編號</label>
+        <input type="text" id="f-vou-no" placeholder="例如：0664">
+      </div>
+      <div class="form-group full">
+        <label>摘要說明</label>
+        <textarea id="f-summary" rows="2" placeholder="輸入計畫名稱與經費用途摘要..."></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="tool-btn" onclick="closeModal()">取消</button>
+      <button class="tool-btn primary" onclick="saveExpense()">儲存傳票並更新控帳</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const RAW_DATA = {"budget_master":[{"source":"本預算","account":"教育訓練費","cert_default":"","budget":0},{"source":"口腔(檳榔)","account":"水電費(口腔)","cert_default":"","budget":45000},{"source":"本預算","account":"通訊費","cert_default":"00224","budget":285000},{"source":"口腔(檳榔)","account":"通訊費(口腔)","cert_default":"00537","budget":45000},{"source":"本預算","account":"資訊服務費","cert_default":"00225","budget":657375},{"source":"口腔(檳榔)","account":"資訊服務費(口腔)","cert_default":"00538","budget":18000},{"source":"本預算","account":"其他業務租金","cert_default":"00226","budget":5000},{"source":"口腔(檳榔)","account":"其他業務租金(口腔)","cert_default":"00539","budget":128800},{"source":"本預算","account":"稅捐及規費","cert_default":"00227","budget":21220},{"source":"本預算","account":"保險費","cert_default":"00228","budget":12034},{"source":"本預算","account":"約用人員酬金","cert_default":"00229","budget":10000},{"source":"口腔(檳榔)","account":"約用人員酬金(口腔)","cert_default":"","budget":680000},{"source":"本預算","account":"按日按件計資酬金","cert_default":"230.231.232.1254","budget":260000},{"source":"口腔(檳榔)","account":"按日按件計資酬金(口腔)","cert_default":"541-542","budget":82500},{"source":"本預算","account":"委辦費","cert_default":"01255","budget":250000},{"source":"本預算","account":"國內組織會費","cert_default":"00233","budget":20000},{"source":"本預算","account":"物品","cert_default":"00234","budget":130000},{"source":"口腔(檳榔)","account":"物品(口腔)","cert_default":"00540","budget":111000},{"source":"HPV配合款","account":"物品HPV配合款","cert_default":"hpv00543","budget":0},{"source":"本預算","account":"物品油料費","cert_default":"00236","budget":178119},{"source":"本預算","account":"一般事務費","cert_default":"00237","budget":1205070},{"source":"口腔(檳榔)","account":"一般事務費(口腔)","cert_default":"00544","budget":1645700},{"source":"本預算","account":"車輛及辦公器具養護費","cert_default":"00238","budget":217585},{"source":"本預算","account":"設施及機械設備養護費","cert_default":"00239","budget":63980},{"source":"本預算","account":"國內旅費","cert_default":"00240","budget":70000},{"source":"口腔(檳榔)","account":"國內旅費(口腔)","cert_default":"00545","budget":6000},{"source":"本預算","account":"短程車資","cert_default":"00241","budget":29000}],"ledger":[{"id":"EXP-001","req_date":"2026-12-08","person":"薛慈雯","div":"職場","cert_no":"01255","account":"委辦費","stage":"請購","summary":"付高雄市立小港醫院-辦理「115年大林蒲及鳳鼻頭地區居民駐點服務計畫」小額勞務採購案所需經費-本預算職場","req_amt":146000,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-002","req_date":"2026-01-20","person":"王玨雅","div":"職場","cert_no":"00229","account":"約用人員酬金","stage":"請購","summary":"辦理健康管理科業務所需約用人員酬金-本預算","req_amt":2781,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-003","req_date":"2026-01-21","person":"王玨雅","div":"職場","cert_no":"00229-1","account":"約用人員酬金","stage":"實支","summary":"付本科約用人員吳宜樺及黎慧謙共2人115年1月二代健保補助保費","req_amt":2589,"acct_status":"實支","ver_date":"2026-01-21","ver_amt":2589,"vou_date":"2026-02-23","vou_no":"0664"},{"id":"EXP-004","req_date":"2026-12-02","person":"王玨雅","div":"職場","cert_no":"00229-2","account":"約用人員酬金","stage":"實支","summary":"付王玨雅115年8-10月加班費-本預算","req_amt":4630,"acct_status":"實支","ver_date":"2026-12-02","ver_amt":4630,"vou_date":"","vou_no":""},{"id":"EXP-005","req_date":"2026-12-04","person":"田崇嫻","div":"健促","cert_no":"00229-3","account":"約用人員酬金","stage":"實支","summary":"付整合性預防及延緩失能計畫(分項二)：蔡怡君8-9月加班費9550元-本預算分攤2552元","req_amt":2552,"acct_status":"實支","ver_date":"2026-12-04","ver_amt":2552,"vou_date":"","vou_no":""},{"id":"EXP-006","req_date":"2026-12-05","person":"企劃室","div":"健促","cert_no":"00225-10","account":"資訊服務費","stage":"實支","summary":"付廣成資訊股份有限公司-分攤本局辦理115年資訊機房網路設備維護採購案所需維護費用-本預算健促","req_amt":11800,"acct_status":"實支","ver_date":"2026-07-09","ver_amt":11800,"vou_date":"2026-07-09","vou_no":"3830"},{"id":"EXP-007","req_date":"2026-01-22","person":"企劃室","div":"健促","cert_no":"00225-1","account":"資訊服務費","stage":"實支","summary":"付積智科技股份有限公司-分攤本局「網路磁碟機帳號及權限自動化管理機制」經費-本預算健促","req_amt":17500,"acct_status":"實支","ver_date":"2026-08-04","ver_amt":17500,"vou_date":"2026-08-04","vou_no":"4543"},{"id":"EXP-008","req_date":"","person":"程政傑","div":"癌症","cert_no":"00238","account":"車輛及辦公器具養護費","stage":"請購","summary":"本科公務車輛所需維修養護費-本預算癌症 (2870-ZQ/631-U2：4.9萬元)(BNH-7085：2.4萬元) 【簽准自獎補助(凍卵)流用144,585元維修631-U2】","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-009","req_date":"2026-01-05","person":"程政傑","div":"癌症","cert_no":"00238-1","account":"車輛及辦公器具養護費","stage":"實支","summary":"付程政傑代墊-本局公務車631-U2行車紀錄表檢驗費(大型車兩年一次)-本預算癌症","req_amt":714,"acct_status":"實支","ver_date":"2026-01-21","ver_amt":714,"vou_date":"2026-02-02","vou_no":"0327"},{"id":"EXP-010","req_date":"2026-07-21","person":"程政傑","div":"癌症","cert_no":"00238-2","account":"車輛及辦公器具養護費","stage":"實支","summary":"付程政傑代墊-本科公務車(631-U2)所需維修保養費用-本預算癌症","req_amt":4882,"acct_status":"實支","ver_date":"2026-07-28","ver_amt":4882,"vou_date":"2026-08-03","vou_no":"4408"},{"id":"EXP-011","req_date":"2026-09-09","person":"程政傑","div":"癌症","cert_no":"00238-3","account":"車輛及辦公器具養護費","stage":"實支","summary":"付欣宏企業行-本科公務車(2870-ZQ)所需維修保養費用-本預算癌症","req_amt":32100,"acct_status":"實支","ver_date":"2026-09-16","ver_amt":32100,"vou_date":"2026-09-21","vou_no":"5681"},{"id":"EXP-012","req_date":"2026-08-21","person":"程政傑","div":"癌症","cert_no":"00238-4","account":"車輛及辦公器具養護費","stage":"實支","summary":"付振安汽車企業有限公司-本科公務車(631-U2)所需維修保養費用-本預算癌症","req_amt":96600,"acct_status":"實支","ver_date":"2026-09-22","ver_amt":96600,"vou_date":"2026-10-01","vou_no":"5893"},{"id":"EXP-013","req_date":"2026-11-17","person":"程政傑","div":"癌症","cert_no":"00238-5","account":"車輛及辦公器具養護費","stage":"實支","summary":"付振安汽車企業有限公司-本科公務車(631-U2)所需維修保養費用-本預算癌症","req_amt":17115,"acct_status":"實支","ver_date":"2026-11-25","ver_amt":17115,"vou_date":"","vou_no":""},{"id":"EXP-014","req_date":"2026-08-07","person":"秘書室","div":"癌症","cert_no":"00236","account":"物品油料費","stage":"請購","summary":"本科公務車輛所需油料費用-本預算癌症 (預算數編列：154,568元，等比例分攤費用)","req_amt":7884,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-015","req_date":"2026-08-19","person":"秘書室","div":"癌症","cert_no":"00236-1","account":"物品油料費","stage":"實支","summary":"本科公務車輛所需油料費用-本預算癌症","req_amt":18204,"acct_status":"實支","ver_date":"2026-08-26","ver_amt":18204,"vou_date":"2026-09-07","vou_no":"5331"},{"id":"EXP-016","req_date":"2026-09-04","person":"秘書室","div":"癌症","cert_no":"00236-2","account":"物品油料費","stage":"實支","summary":"本科公務車輛所需油料費用-本預算癌症","req_amt":19750,"acct_status":"實支","ver_date":"2026-09-08","ver_amt":19750,"vou_date":"2026-10-05","vou_no":"6044"},{"id":"EXP-017","req_date":"2026-10-16","person":"秘書室","div":"癌症","cert_no":"00236-3","account":"物品油料費","stage":"實支","summary":"本科公務車輛所需油料費用-本預算癌症","req_amt":21476,"acct_status":"實支","ver_date":"2026-10-16","ver_amt":21476,"vou_date":"2026-11-06","vou_no":"6866"},{"id":"EXP-018","req_date":"2026-11-12","person":"秘書室","div":"癌症","cert_no":"00236-4","account":"物品油料費","stage":"實支","summary":"本科公務車輛所需油料費用-本預算癌症","req_amt":17360,"acct_status":"實支","ver_date":"2026-11-12","ver_amt":17360,"vou_date":"","vou_no":""},{"id":"EXP-019","req_date":"2026-12-07","person":"秘書室","div":"癌症","cert_no":"00236-5","account":"物品油料費","stage":"實支","summary":"本科公務車輛所需油料費用-本預算癌症","req_amt":14506,"acct_status":"實支","ver_date":"2026-11-07","ver_amt":14506,"vou_date":"","vou_no":""},{"id":"EXP-020","req_date":"","person":"秘書室","div":"癌症","cert_no":"","account":"物品油料費","stage":"請購","summary":"本科公務車輛所需油料費用-本預算癌症","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-021","req_date":"2026-01-05","person":"程政傑","div":"癌症","cert_no":"00227-1","account":"稅捐及規費","stage":"實支","summary":"付程政傑代墊-本科公務車(2870-ZQ)所需小型汽車檢驗費-癌症","req_amt":450,"acct_status":"實支","ver_date":"2026-01-16","ver_amt":450,"vou_date":"2026-01-22","vou_no":"0133"},{"id":"EXP-022","req_date":"2026-01-05","person":"程政傑","div":"癌症","cert_no":"00227-2","account":"稅捐及規費","stage":"實支","summary":"付程政傑代墊-本科公務車(631-U2)所需大型汽車檢驗費-本預算癌症","req_amt":600,"acct_status":"實支","ver_date":"2026-01-21","ver_amt":600,"vou_date":"2026-02-02","vou_no":"0327"},{"id":"EXP-023","req_date":"2026-06-15","person":"程政傑","div":"癌症","cert_no":"00227-3","account":"稅捐及規費","stage":"實支","summary":"本科公務車(2870-ZQ)所需小型汽車檢驗費-本預算癌症","req_amt":300,"acct_status":"實支","ver_date":"2026-06-24","ver_amt":300,"vou_date":"2026-07-01","vou_no":"3466"},{"id":"EXP-024","req_date":"2026-07-21","person":"程政傑","div":"癌症","cert_no":"00227-4","account":"稅捐及規費","stage":"實支","summary":"付程政傑代墊-本科公務車(631-U2)所需大型汽車檢驗費-本預算癌症","req_amt":600,"acct_status":"實支","ver_date":"2026-07-28","ver_amt":600,"vou_date":"2026-08-03","vou_no":"4408"},{"id":"EXP-025","req_date":"2026-01-05","person":"秘書室","div":"癌症","cert_no":"00228-1","account":"保險費","stage":"實支","summary":"付兆豐產物保險股份有限公司-本局公務車2870-ZQ保險費用(任意險及強制險)-癌症","req_amt":2915,"acct_status":"實支","ver_date":"2026-01-20","ver_amt":2915,"vou_date":"2026-02-05","vou_no":"0458"},{"id":"EXP-026","req_date":"2026-01-05","person":"秘書室","div":"癌症","cert_no":"00228-2","account":"保險費","stage":"實支","summary":"付兆豐產物保險股份有限公司-本局公務車631-U2保險費用(任意險及強制險)-癌症","req_amt":9535,"acct_status":"實支","ver_date":"2026-01-20","ver_amt":9535,"vou_date":"2026-02-05","vou_no":"0458"},{"id":"EXP-027","req_date":"2026-03-27","person":"秘書室","div":"癌症","cert_no":"00228-3","account":"保險費","stage":"實支","summary":"付兆豐產物保險股份有限公司-本局公務車BNH-7085保險費用(任意險及強制險)-癌症","req_amt":2531,"acct_status":"實支","ver_date":"2026-05-07","ver_amt":2531,"vou_date":"2026-05-13","vou_no":"2488"},{"id":"EXP-028","req_date":"2026-04-01","person":"秘書室","div":"癌症","cert_no":"03712-1","account":"稅捐及規費","stage":"實支","summary":"本科公務車(BNH-7085)所需牌照稅-本預算癌症","req_amt":7120,"acct_status":"實支","ver_date":"2026-04-08","ver_amt":7120,"vou_date":"2026-04-10","vou_no":"1687"},{"id":"EXP-029","req_date":"2026-04-01","person":"秘書室","div":"癌症","cert_no":"03712-2","account":"稅捐及規費","stage":"實支","summary":"本科公務車(2870-ZQ)所需牌照稅-本預算癌症","req_amt":11230,"acct_status":"實支","ver_date":"2026-04-08","ver_amt":11230,"vou_date":"2026-04-10","vou_no":"1687"},{"id":"EXP-030","req_date":"2026-07-23","person":"秘書室","div":"癌症","cert_no":"00227-5","account":"稅捐及規費","stage":"實支","summary":"本科公務車(631-U2)所需公路使用養護安全管理費-本預算癌症","req_amt":8100,"acct_status":"實支","ver_date":"2026-07-23","ver_amt":8100,"vou_date":"2026-07-29","vou_no":"4349"},{"id":"EXP-031","req_date":"2026-07-23","person":"秘書室","div":"癌症","cert_no":"00227-5","account":"稅捐及規費","stage":"實支","summary":"本科公務車(BNH-7085)所需公路使用養護安全管理費-本預算癌症","req_amt":4800,"acct_status":"實支","ver_date":"2026-07-23","ver_amt":4800,"vou_date":"2026-07-29","vou_no":"4349"},{"id":"EXP-032","req_date":"2026-07-23","person":"秘書室","div":"癌症","cert_no":"00227-5","account":"稅捐及規費","stage":"實支","summary":"本科公務車(2870-ZQ)所需公路使用養護安全管理費-本預算癌症","req_amt":6180,"acct_status":"實支","ver_date":"2026-07-23","ver_amt":6180,"vou_date":"2026-07-29","vou_no":"4349"},{"id":"EXP-033","req_date":"","person":"秘書室","div":"癌症","cert_no":"00224","account":"通訊費","stage":"請購","summary":"健管科7151250代表號電話費-本預算(採購卡)","req_amt":11938,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-034","req_date":"2026-01-16","person":"秘書室","div":"癌症","cert_no":"00224-1","account":"通訊費","stage":"實支","summary":"付中華電信-115年1月健管科7151250代表號電話費-本預算(採購卡)","req_amt":4168,"acct_status":"實支","ver_date":"2026-01-16","ver_amt":4168,"vou_date":"2026-02-06","vou_no":"0500"},{"id":"EXP-035","req_date":"2026-03-05","person":"秘書室","div":"健促","cert_no":"00224-2","account":"通訊費","stage":"實支","summary":"付中華電信-115年2月健管科7151250代表號電話費-本預算(採購卡)【營養分攤630元】","req_amt":3822,"acct_status":"實支","ver_date":"2026-03-05","ver_amt":3822,"vou_date":"2026-04-08","vou_no":"1655"},{"id":"EXP-036","req_date":"2026-03-19","person":"秘書室","div":"職場","cert_no":"00224-3","account":"通訊費","stage":"實支","summary":"付中華電信-115年3月健管科7151250代表號電話費-本預算(採購卡)【營養分攤945元】","req_amt":3187,"acct_status":"實支","ver_date":"2026-03-19","ver_amt":3187,"vou_date":"2026-04-08","vou_no":"1655"},{"id":"EXP-037","req_date":"2026-04-17","person":"秘書室","div":"癌症","cert_no":"00224-4","account":"通訊費","stage":"實支","summary":"付中華電信-115年4月健管科7151250代表號電話費-本預算(採購卡)【營養分攤945元】","req_amt":5485,"acct_status":"實支","ver_date":"2026-04-17","ver_amt":5485,"vou_date":"2026-05-11","vou_no":"2440"},{"id":"EXP-038","req_date":"","person":"秘書室","div":"未分類","cert_no":"","account":"通訊費","stage":"實支","summary":"付中華電信-115年11月健管科7151250代表號電話費-本預算(採購卡)","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-039","req_date":"","person":"秘書室","div":"未分類","cert_no":"","account":"通訊費","stage":"實支","summary":"付中華電信-115年12月健管科7151250代表號電話費-本預算(採購卡)","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-040","req_date":"2026-08-27","person":"潘宜芳","div":"癌症","cert_no":"00224-5","account":"通訊費","stage":"實支","summary":"付張素紅代墊-115年1月至8月主管電話費0919879376-本預算 *每月核銷上限800元","req_amt":6400,"acct_status":"實支","ver_date":"2026-08-31","ver_amt":6400,"vou_date":"2026-09-03","vou_no":"5200"},{"id":"EXP-041","req_date":"","person":"","div":"未分類","cert_no":"","account":"通訊費","stage":"實支","summary":"付張素紅代墊-115年9月至11月主管電話費0919879376-本預算 *每月核銷上限800元","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-042","req_date":"2026-11-25","person":"企劃室","div":"癌症","cert_no":"00224","account":"通訊費","stage":"請購","summary":"分攤本局115年4-5月衛生福利部線路(HIN)1條及衛生醫療資訊網線路(KHIN)2條月租費用-本預算","req_amt":7986,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-043","req_date":"2026-04-17","person":"企劃室","div":"癌症","cert_no":"00224-14","account":"通訊費","stage":"實支","summary":"付中華電信-分攤本局115年4月衛生醫療資訊網線路(KHIN)2條月租費用-本預算(採購卡)","req_amt":8692,"acct_status":"實支","ver_date":"2026-04-17","ver_amt":8692,"vou_date":"2026-05-11","vou_no":"2440"},{"id":"EXP-044","req_date":"2026-04-23","person":"企劃室","div":"癌症","cert_no":"00224-15","account":"通訊費","stage":"實支","summary":"付中華電信-分攤本局115年4月衛生醫療資訊網線路(HIN)月租費用-本預算(採購卡)","req_amt":556,"acct_status":"實支","ver_date":"2026-04-23","ver_amt":556,"vou_date":"2026-05-11","vou_no":"2440"},{"id":"EXP-045","req_date":"2026-05-20","person":"企劃室","div":"癌症","cert_no":"00224-16","account":"通訊費","stage":"實支","summary":"付施貿元代墊-分攤本局115年4月衛福部HIN網路GSN上網費-本預算","req_amt":210,"acct_status":"實支","ver_date":"2026-05-20","ver_amt":210,"vou_date":"2026-05-25","vou_no":"2777"},{"id":"EXP-046","req_date":"2026-05-21","person":"企劃室","div":"癌症","cert_no":"00224-17","account":"通訊費","stage":"實支","summary":"付中華電信-分攤本局115年5月衛生醫療資訊網線路(KHIN主線暨備援雙線路)月租費用-本預算(採購卡)","req_amt":8680,"acct_status":"實支","ver_date":"2026-05-21","ver_amt":8680,"vou_date":"2026-06-05","vou_no":"3100"},{"id":"EXP-047","req_date":"2026-03-16","person":"政風室","div":"職場","cert_no":"00237-21","account":"一般事務費","stage":"實支","summary":"分攤市府政風處辦理115年度「倫理CHECK IN 港都誠行」稽查暨稽核倫理專案宣導實施計畫(草案)所需費用-本預算","req_amt":50000,"acct_status":"實支","ver_date":"2026-04-24","ver_amt":50000,"vou_date":"2026-04-28","vou_no":"2036"},{"id":"EXP-048","req_date":"2026-01-05","person":"謝佳珍","div":"婦幼","cert_no":"00237-1","account":"一般事務費","stage":"實支","summary":"付謝佳珍代墊-辦理本局月經貧窮關懷計畫所需生理用品-本預算婦幼","req_amt":4430,"acct_status":"實支","ver_date":"2026-01-16","ver_amt":4430,"vou_date":"2026-03-24","vou_no":"1333"},{"id":"EXP-049","req_date":"2026-01-06","person":"蕭榆穎","div":"癌症","cert_no":"00237-7","account":"一般事務費","stage":"實支","summary":"付大同影印印刷社-印刷六癌篩檢單張(A4+A2+A1)所需費用-本預算癌症(改00433-150衛保支應)","req_amt":0,"acct_status":"實支","ver_date":"2026-01-30","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-050","req_date":"2026-03-04","person":"蕭榆穎","div":"癌症","cert_no":"00237-11","account":"一般事務費","stage":"實支","summary":"付大同影印印刷社-印刷六癌篩檢單張(A4)所需費用-本預算癌症(改00433-150衛保支應)","req_amt":0,"acct_status":"實支","ver_date":"2026-03-10","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-051","req_date":"2026-01-20","person":"盧易佐","div":"職場","cert_no":"00239-1","account":"設施及機械設備養護費","stage":"實支","summary":"付兆翔有限公司-辦理營業衛生(泳池、浴室)水質抽驗所需之餘氯及PH測試儀校驗比對(21台*1,260元)-本預算職場","req_amt":26460,"acct_status":"實支","ver_date":"2026-01-29","ver_amt":26460,"vou_date":"2026-02-02","vou_no":"0338"},{"id":"EXP-052","req_date":"2026-01-12","person":"盧易佐","div":"職場","cert_no":"00234-1","account":"物品","stage":"實支","summary":"付昇暉醫療儀器有限公司-辦理營業衛生水質抽驗所需採水袋共23盒-本預算","req_amt":61700,"acct_status":"實支","ver_date":"2026-01-12","ver_amt":61700,"vou_date":"2026-01-12","vou_no":"0056"},{"id":"EXP-053","req_date":"2026-01-20","person":"盧易佐","div":"職場","cert_no":"00234-2","account":"物品","stage":"實支","summary":"付兆翔有限公司-辦理營業衛生(泳池、浴室)水質抽驗所需測試藥劑-本預算職場","req_amt":40380,"acct_status":"實支","ver_date":"2026-01-20","ver_amt":40380,"vou_date":"2026-01-22","vou_no":"0128"},{"id":"EXP-054","req_date":"2026-01-28","person":"盧易佐","div":"職場","cert_no":"00234-4","account":"物品","stage":"實支","summary":"付兆翔有限公司-辦理營業衛生(泳池、浴室)水質抽驗所需測試藥劑及餘氯測定儀6台-本預算職場","req_amt":40320,"acct_status":"實支","ver_date":"2026-03-05","ver_amt":40320,"vou_date":"2026-03-09","vou_no":"0967"},{"id":"EXP-055","req_date":"2026-01-05","person":"盧易佐","div":"職場","cert_no":"00237-2","account":"一般事務費","stage":"實支","summary":"付大同影印印刷社-印製辦理營業衛生所需自主管理表及稽查紀錄表所需費用-本預算職場","req_amt":26317,"acct_status":"實支","ver_date":"2026-01-21","ver_amt":26317,"vou_date":"2026-01-26","vou_no":"0193"},{"id":"EXP-056","req_date":"2026-01-02","person":"曾石淼","div":"癌症","cert_no":"00237","account":"一般事務費","stage":"請購","summary":"1/26.1/27辦理「115年度健康管理科業務工作說明會」所需印刷、誤餐費、茶水、點心、場佈費用-本預算癌症(2/11餘額 77,416元釋出)","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-057","req_date":"2026-01-27","person":"曾石淼","div":"癌症","cert_no":"00237-4","account":"一般事務費","stage":"實支","summary":"付大同影印印刷社-印製115年健管科業務工作說明會講義所需費用-本預算癌症","req_amt":21487,"acct_status":"實支","ver_date":"2026-01-27","ver_amt":21487,"vou_date":"2026-02-02","vou_no":"0335"},{"id":"EXP-058","req_date":"2026-01-28","person":"曾石淼","div":"癌症","cert_no":"00237-5","account":"一般事務費","stage":"實支","summary":"付蘇怡妃代墊-1/26.1/27辦理「115年度健康管理科業務工作說明會」所需誤餐費、茶水費用-本預算癌症","req_amt":33900,"acct_status":"實支","ver_date":"2026-01-28","ver_amt":33900,"vou_date":"2026-02-04","vou_no":"0432"},{"id":"EXP-059","req_date":"2026-01-29","person":"曾石淼","div":"癌症","cert_no":"00237-8","account":"一般事務費","stage":"實支","summary":"付大同影印印刷社-追加印製115年健管科業務工作說明會講義所需費用-本預算癌症","req_amt":3697,"acct_status":"實支","ver_date":"2026-02-11","ver_amt":3697,"vou_date":"2026-03-02","vou_no":"0777"},{"id":"EXP-060","req_date":"2026-01-28","person":"盧易佐","div":"職場","cert_no":"00240","account":"國內旅費","stage":"請購","summary":"預控秘書室駕駛至衛生所取水檢驗(營業衛生)及執行本科業務所需差旅費1350元(90*15次)-職場","req_amt":450,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-061","req_date":"2026-01-29","person":"盧易佐","div":"職場","cert_no":"00240-1","account":"國內旅費","stage":"實支","summary":"付吳東鴻差旅費，1/27至旗山區衛生所取水檢驗-職場","req_amt":90,"acct_status":"實支","ver_date":"2026-01-29","ver_amt":90,"vou_date":"2026-03-02","vou_no":"0776"},{"id":"EXP-062","req_date":"2026-02-11","person":"盧易佐","div":"職場","cert_no":"00240-3","account":"國內旅費","stage":"實支","summary":"付張坤銘差旅費，2/10至旗山區衛生所取水檢驗-職場","req_amt":90,"acct_status":"實支","ver_date":"2026-02-11","ver_amt":90,"vou_date":"2026-03-26","vou_no":"1398"},{"id":"EXP-063","req_date":"2026-02-24","person":"盧易佐","div":"職場","cert_no":"00240-4","account":"國內旅費","stage":"實支","summary":"付吳東鴻差旅費，2/23至旗山區衛生所取水檢驗-職場","req_amt":90,"acct_status":"實支","ver_date":"2026-02-24","ver_amt":90,"vou_date":"2026-03-26","vou_no":"1398"},{"id":"EXP-064","req_date":"2026-03-16","person":"盧易佐","div":"職場","cert_no":"00240-5","account":"國內旅費","stage":"實支","summary":"付張坤銘差旅費，3/16至旗山區衛生所取水檢驗-職場","req_amt":90,"acct_status":"實支","ver_date":"2026-03-16","ver_amt":90,"vou_date":"2026-04-22","vou_no":"1992"},{"id":"EXP-065","req_date":"2026-04-15","person":"盧易佐","div":"職場","cert_no":"00240-6","account":"國內旅費","stage":"實支","summary":"付張洪達差旅費，4/13至旗山區衛生所取水檢驗-職場","req_amt":90,"acct_status":"實支","ver_date":"2026-04-15","ver_amt":90,"vou_date":"2026-05-25","vou_no":"2797"},{"id":"EXP-066","req_date":"2026-05-04","person":"盧易佐","div":"職場","cert_no":"00240-9","account":"國內旅費","stage":"實支","summary":"付吳東鴻差旅費，5/4至旗山區衛生所取水檢驗-職場","req_amt":90,"acct_status":"實支","ver_date":"2026-05-04","ver_amt":90,"vou_date":"2026-05-25","vou_no":"2797"},{"id":"EXP-067","req_date":"2026-06-08","person":"盧易佐","div":"職場","cert_no":"00240-12","account":"國內旅費","stage":"實支","summary":"付吳東鴻差旅費，6/8至旗山區衛生所取水檢驗-職場","req_amt":90,"acct_status":"實支","ver_date":"2026-06-08","ver_amt":90,"vou_date":"2026-06-24","vou_no":"3390"},{"id":"EXP-068","req_date":"2026-07-14","person":"盧易佐","div":"職場","cert_no":"00240-16","account":"國內旅費","stage":"實支","summary":"付吳東鴻差旅費，7/13至旗山區衛生所取水檢驗-職場","req_amt":90,"acct_status":"實支","ver_date":"2026-07-13","ver_amt":90,"vou_date":"2026-09-01","vou_no":"5033"},{"id":"EXP-069","req_date":"2026-08-19","person":"盧易佐","div":"職場","cert_no":"00240-14","account":"國內旅費","stage":"實支","summary":"付張洪達差旅費，8/17至旗山區衛生所取水檢驗-職場","req_amt":90,"acct_status":"實支","ver_date":"2026-08-19","ver_amt":90,"vou_date":"2026-09-23","vou_no":"5755"},{"id":"EXP-070","req_date":"2026-09-14","person":"盧易佐","div":"職場","cert_no":"00240-22","account":"國內旅費","stage":"實支","summary":"付張坤銘差旅費，9/14至旗山區衛生所取水檢驗-職場","req_amt":90,"acct_status":"實支","ver_date":"2026-09-14","ver_amt":90,"vou_date":"2026-10-22","vou_no":"6544"},{"id":"EXP-071","req_date":"2026-10-20","person":"盧易佐","div":"職場","cert_no":"00240-30","account":"國內旅費","stage":"實支","summary":"付張洪達差旅費，10/19至旗山區衛生所取水檢驗-職場","req_amt":90,"acct_status":"實支","ver_date":"2026-10-20","ver_amt":90,"vou_date":"","vou_no":""},{"id":"EXP-072","req_date":"2026-11-16","person":"盧易佐","div":"職場","cert_no":"00240-21","account":"國內旅費","stage":"實支","summary":"付張坤銘差旅費，11/16至旗山區衛生所取水檢驗-職場","req_amt":90,"acct_status":"實支","ver_date":"2026-11-16","ver_amt":90,"vou_date":"","vou_no":""},{"id":"EXP-073","req_date":"2026-02-02","person":"林雨璇","div":"健促","cert_no":"00240-2","account":"國內旅費","stage":"實支","summary":"付林雨璇代墊-至南投參加「高普考人員實務訓練」所需差旅費用-本預算健促","req_amt":1650,"acct_status":"實支","ver_date":"2026-02-11","ver_amt":1650,"vou_date":"2026-03-26","vou_no":"1398"},{"id":"EXP-074","req_date":"2026-01-21","person":"吳佳芬","div":"職場","cert_no":"00232-2","account":"按日按件計資酬金","stage":"實支","summary":"付林孟志等2人-書面審查「112-113年林園區居民全人健康照護務計畫」第2次成果報告所需費用-本預算職場","req_amt":3680,"acct_status":"實支","ver_date":"2026-03-22","ver_amt":3680,"vou_date":"2026-03-27","vou_no":"1404"},{"id":"EXP-075","req_date":"2026-01-21","person":"蕭榆穎","div":"癌症","cert_no":"01254按日 00237一般","account":"按日按件計資酬金","stage":"請購","summary":"辦理115年「高雄挺妳・傾聽健康」婦女健康專案所需費用總計409,015元(本預算267,750元+慢病整合108,255元+癌症33,010元)-本預算癌症","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-076","req_date":"2026-01-21","person":"蕭榆穎","div":"癌症","cert_no":"01254按日 00237一般","account":"一般事務費","stage":"請購","summary":"辦理115年「高雄挺妳・傾聽健康」婦女健康專案所需費用總計409,015元(本預算267,750元+慢病整合108,255元+癌症33,010元)-本預算癌症","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-077","req_date":"2026-01-28","person":"蕭榆穎","div":"癌症","cert_no":"00237-6 沖2/4#433","account":"一般事務費","stage":"預付","summary":"預付廖靜珠-辦理「高雄挺妳・傾聽健康」婦女健康專案完成篩檢禮所需費用-本預算癌症","req_amt":96000,"acct_status":"轉正","ver_date":"2026-02-25","ver_amt":96000,"vou_date":"2026-02-04","vou_no":"0433"},{"id":"EXP-078","req_date":"2026-06-04","person":"劉紀嫻","div":"癌症","cert_no":"01254-6","account":"按日按件計資酬金","stage":"實支","summary":"付聖功醫院等3家-辦理「高雄挺妳・傾聽健康」婦女健康專案所需醫師診療費-本預算癌症","req_amt":34350,"acct_status":"實支","ver_date":"2026-06-04","ver_amt":34350,"vou_date":"2026-06-15","vou_no":"3250"},{"id":"EXP-079","req_date":"2026-01-30","person":"人事室","div":"健促","cert_no":"00234-3","account":"物品","stage":"實支","summary":"付慶文堂刻印店-購置「蘇婉真代理股長」職名章所需費用-本預算健促","req_amt":190,"acct_status":"實支","ver_date":"2026-02-05","ver_amt":190,"vou_date":"2026-03-02","vou_no":"0713"},{"id":"EXP-080","req_date":"2026-03-06","person":"人事室","div":"健促","cert_no":"00234-5","account":"物品","stage":"實支","summary":"付慶文堂刻印店-購置「蘇婉真股長」職名章所需費用-本預算健促","req_amt":190,"acct_status":"實支","ver_date":"2026-03-10","ver_amt":190,"vou_date":"2026-03-13","vou_no":"1100"},{"id":"EXP-081","req_date":"2026-02-02","person":"謝佳珍","div":"婦幼","cert_no":"00230按日 00237一般","account":"按日按件計資酬金","stage":"請購","summary":"辦理115年本市性別平等委員會「健康、醫療與照顧小組」會議所需費用共40,000元(按日35,000元+一般5,000元)-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-082","req_date":"2026-02-02","person":"謝佳珍","div":"婦幼","cert_no":"00230按日 00237一般","account":"一般事務費","stage":"請購","summary":"辦理115年本市性別平等委員會「健康、醫療與照顧小組」會議所需費用共40,000元(按日35,000元+一般5,000元)-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-083","req_date":"2026-09-23","person":"謝佳珍","div":"婦幼","cert_no":"00240-25","account":"國內旅費","stage":"實支","summary":"付謝佳珍代墊-10/5辦理「健康、醫療與照顧小組」會議所需專家出席差旅費-本預算婦幼","req_amt":2980,"acct_status":"實支","ver_date":"2026-10-05","ver_amt":2980,"vou_date":"2026-10-14","vou_no":"6288"},{"id":"EXP-084","req_date":"2026-04-30","person":"謝佳珍","div":"婦幼","cert_no":"00230-3","account":"按日按件計資酬金","stage":"實支","summary":"付謝佳珍代墊-4/30辦理「健康、醫療與照顧小組」會議所需專家出席費-本預算婦幼","req_amt":10000,"acct_status":"實支","ver_date":"2026-04-30","ver_amt":10000,"vou_date":"2026-05-07","vou_no":"2336"},{"id":"EXP-085","req_date":"2026-04-30","person":"謝佳珍","div":"婦幼","cert_no":"00237-24","account":"一般事務費","stage":"實支","summary":"付謝佳珍代墊-4/30辦理「健康、醫療與照顧小組」會議所需誤餐費-本預算婦幼","req_amt":4000,"acct_status":"實支","ver_date":"2026-04-30","ver_amt":4000,"vou_date":"2026-05-12","vou_no":"2449"},{"id":"EXP-086","req_date":"2026-10-05","person":"謝佳珍","div":"婦幼","cert_no":"00230-10","account":"按日按件計資酬金","stage":"實支","summary":"付謝佳珍代墊-10/5辦理「健康、醫療與照顧小組」會議所需專家出席費-本預算婦幼","req_amt":12500,"acct_status":"實支","ver_date":"2026-10-05","ver_amt":12500,"vou_date":"2026-10-14","vou_no":"6276"},{"id":"EXP-087","req_date":"","person":"姜安憶","div":"健促","cert_no":"","account":"按日按件計資酬金","stage":"請購","summary":"推動銀髮健身俱樂部相關業務所需費用-本預算健促","req_amt":9980,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-088","req_date":"","person":"姜安憶","div":"健促","cert_no":"","account":"一般事務費","stage":"請購","summary":"推動銀髮健身俱樂部相關業務所需費用-本預算健促","req_amt":60367,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-089","req_date":"","person":"姜安憶","div":"健促","cert_no":"","account":"國內旅費","stage":"請購","summary":"推動銀髮健身俱樂部相關業務所需費用-本預算健促","req_amt":13880,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-090","req_date":"2026-02-03","person":"姜安憶","div":"健促","cert_no":"00231鐘點 00237一般","account":"按日按件計資酬金","stage":"請購","summary":"【完成，減簽2,687元】辦理「115年銀髮健身俱樂部工作聯繫會暨教育訓練」所需經費共14,420元(按日6,000元+一般8,420元)-本預算健促","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-091","req_date":"2026-02-03","person":"姜安憶","div":"健促","cert_no":"00231鐘點 00237一般","account":"一般事務費","stage":"請購","summary":"【完成，減簽2,687元】辦理「115年銀髮健身俱樂部工作聯繫會暨教育訓練」所需經費共14,420元(按日6,000元+一般8,420元)-本預算健促","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-092","req_date":"2026-04-20","person":"姜安憶","div":"健促","cert_no":"00231-4","account":"按日按件計資酬金","stage":"實支","summary":"付廖麗君等2人-4/20辦理「115年銀髮健身俱樂部工作聯繫會暨教育訓練」所需講師鐘點費-本預算健促","req_amt":6020,"acct_status":"實支","ver_date":"2026-04-20","ver_amt":6020,"vou_date":"2026-05-04","vou_no":"2119"},{"id":"EXP-093","req_date":"2026-04-20","person":"姜安憶","div":"健促","cert_no":"00237-22","account":"一般事務費","stage":"實支","summary":"付姜安憶代墊-4/20辦理「115年銀髮健身俱樂部工作聯繫會暨教育訓練」所需誤餐茶水費用-本預算健促","req_amt":5713,"acct_status":"實支","ver_date":"2026-04-20","ver_amt":5713,"vou_date":"2026-05-04","vou_no":"2121"},{"id":"EXP-094","req_date":"2026-03-25","person":"姜安憶","div":"健促","cert_no":"00232-3","account":"按日按件計資酬金","stage":"實支","summary":"付姜安憶代墊-辦理「115年度建置適應運動據點計畫」初審評選所需審查費用-本預算健促","req_amt":9000,"acct_status":"實支","ver_date":"2026-04-23","ver_amt":9000,"vou_date":"2026-05-04","vou_no":"2121"},{"id":"EXP-095","req_date":"2026-04-28","person":"姜安憶","div":"健促","cert_no":"00230出席 00237一般 00240旅費","account":"按日按件計資酬金","stage":"請購","summary":"【完成，減簽3,700元】5/4辦理「全齡健康照護整合規劃」專家會議所需費用共11,570元(按日2,510元+一般6,000元+旅費3,060元)-本預算健促","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-096","req_date":"2026-04-28","person":"姜安憶","div":"健促","cert_no":"00230出席 00237一般 00240旅費","account":"一般事務費","stage":"請購","summary":"【完成，減簽3,700元】5/4辦理「全齡健康照護整合規劃」專家會議所需費用共11,570元(按日2,510元+一般6,000元+旅費3,060元)-本預算健促","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-097","req_date":"2026-04-28","person":"姜安憶","div":"健促","cert_no":"00230出席 00237一般 00240旅費","account":"國內旅費","stage":"請購","summary":"【完成，減簽3,700元】5/4辦理「全齡健康照護整合規劃」專家會議所需費用共11,570元(按日2,510元+一般6,000元+旅費3,060元)-本預算健促","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-098","req_date":"2026-05-05","person":"姜安憶","div":"健促","cert_no":"00230-2 00240-7","account":"按日按件計資酬金","stage":"實支","summary":"付林瑞珠-5/4「全齡健康照護整合規劃」專家會議所需出席費與差旅費-本預算健促","req_amt":2500,"acct_status":"實支","ver_date":"2026-05-05","ver_amt":2500,"vou_date":"2026-05-13","vou_no":"2488"},{"id":"EXP-099","req_date":"2026-05-05","person":"姜安憶","div":"健促","cert_no":"00230-2 00240-7","account":"國內旅費","stage":"實支","summary":"付林瑞珠-5/4「全齡健康照護整合規劃」專家會議所需出席費與差旅費-本預算健促","req_amt":3060,"acct_status":"實支","ver_date":"2026-05-05","ver_amt":3060,"vou_date":"2026-05-13","vou_no":"2488"},{"id":"EXP-100","req_date":"2026-05-05","person":"姜安憶","div":"健促","cert_no":"00237-25","account":"按日按件計資酬金","stage":"實支","summary":"付林瑞珠-5/4「全齡健康照護整合規劃」專家會議所需匯費-本預算健促","req_amt":0,"acct_status":"實支","ver_date":"2026-05-05","ver_amt":0,"vou_date":"2026-05-13","vou_no":"2488"},{"id":"EXP-101","req_date":"2026-05-05","person":"姜安憶","div":"健促","cert_no":"00237-25","account":"一般事務費","stage":"實支","summary":"付林瑞珠-5/4「全齡健康照護整合規劃」專家會議所需匯費-本預算健促","req_amt":10,"acct_status":"實支","ver_date":"2026-05-05","ver_amt":10,"vou_date":"2026-05-13","vou_no":"2488"},{"id":"EXP-102","req_date":"2026-05-05","person":"姜安憶","div":"健促","cert_no":"00237-23","account":"一般事務費","stage":"實支","summary":"付姜安憶代墊-5/4「全齡健康照護整合規劃」專家會議所需誤餐費用-本預算健促","req_amt":2300,"acct_status":"實支","ver_date":"2026-05-05","ver_amt":2300,"vou_date":"2026-05-12","vou_no":"2449"},{"id":"EXP-103","req_date":"2026-08-28","person":"姜安憶","div":"健促","cert_no":"00230出席 00237一般 00240旅費","account":"按日按件計資酬金","stage":"請購","summary":"【完成，減簽21,110元】辦理「智慧鞋墊高齡跌倒風險評估服務專家會議」所需經費共28,280元(按日10,000元+一般6,040元+旅費12,240元)-本預算健促","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-104","req_date":"2026-08-28","person":"姜安憶","div":"健促","cert_no":"00230出席 00237一般 00240旅費","account":"一般事務費","stage":"請購","summary":"【完成，減簽21,110元】辦理「智慧鞋墊高齡跌倒風險評估服務專家會議」所需經費共28,280元(按日10,000元+一般6,040元+旅費12,240元)-本預算健促","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-105","req_date":"2026-08-28","person":"姜安憶","div":"健促","cert_no":"00230出席 00237一般 00240旅費","account":"國內旅費","stage":"請購","summary":"【完成，減簽21,110元】辦理「智慧鞋墊高齡跌倒風險評估服務專家會議」所需經費共28,280元(按日10,000元+一般6,040元+旅費12,240元)-本預算健促","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-106","req_date":"2026-09-04","person":"姜安憶","div":"健促","cert_no":"00230-9 00240-20","account":"按日按件計資酬金","stage":"實支","summary":"付林瑞珠-9/3「智慧鞋墊高齡跌倒風險評估服務」專家會議所需出席費與差旅費-本預算健促","req_amt":2500,"acct_status":"實支","ver_date":"2026-09-04","ver_amt":2500,"vou_date":"2026-09-10","vou_no":"5422"},{"id":"EXP-107","req_date":"2026-09-04","person":"姜安憶","div":"健促","cert_no":"00230-9 00240-20","account":"國內旅費","stage":"實支","summary":"付林瑞珠-9/3「智慧鞋墊高齡跌倒風險評估服務」專家會議所需出席費與差旅費-本預算健促","req_amt":3060,"acct_status":"實支","ver_date":"2026-09-04","ver_amt":3060,"vou_date":"2026-09-10","vou_no":"5422"},{"id":"EXP-108","req_date":"2026-09-04","person":"姜安憶","div":"健促","cert_no":"00237-49","account":"一般事務費","stage":"實支","summary":"付林瑞珠-9/3「智慧鞋墊高齡跌倒風險評估服務」專家會議所需匯費-本預算健促","req_amt":10,"acct_status":"實支","ver_date":"2026-09-04","ver_amt":10,"vou_date":"2026-09-10","vou_no":"5422"},{"id":"EXP-109","req_date":"2026-09-04","person":"姜安憶","div":"健促","cert_no":"00237-48","account":"一般事務費","stage":"實支","summary":"付姜安憶代墊-9/3「智慧鞋墊高齡跌倒風險評估服務」專家會議所需誤餐費用-本預算健促","req_amt":1600,"acct_status":"實支","ver_date":"2026-09-04","ver_amt":1600,"vou_date":"2026-09-15","vou_no":"5522"},{"id":"EXP-110","req_date":"2026-01-29","person":"謝佳珍","div":"婦幼","cert_no":"00231鐘點 02375按日 02376一般 01254保費","account":"按日按件計資酬金","stage":"請購","summary":"辦理「115年新住民生育保健通譯員服務計畫」所需15%配合款費用-本預算通譯員自籌款 (350元×6,240時服務費+33,000元教育訓練)","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-111","req_date":"2026-01-29","person":"謝佳珍","div":"婦幼","cert_no":"00231鐘點 02375按日 02376一般 01254保費","account":"一般事務費","stage":"請購","summary":"辦理「115年新住民生育保健通譯員服務計畫」所需15%配合款費用-本預算通譯員自籌款 (350元×6,240時服務費+33,000元教育訓練)","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-112","req_date":"2026-03-03","person":"鄭珮涵","div":"婦幼","cert_no":"02376-1","account":"一般事務費","stage":"預付","summary":"補助衛生所推動婦幼健康促進計畫經費共236,000元-本預算通譯員自籌款","req_amt":236000,"acct_status":"轉正","ver_date":"","ver_amt":236000,"vou_date":"2026-03-18","vou_no":"1155"},{"id":"EXP-113","req_date":"2026-02-25","person":"薛慈閔","div":"婦幼","cert_no":"02376-3","account":"一般事務費","stage":"實支","summary":"付台灣賽珍珠社福基金會-辦理「新住民服務措施多語友善資訊」所需翻譯費用-本預算通譯員自籌款","req_amt":21105,"acct_status":"實支","ver_date":"2026-03-22","ver_amt":21105,"vou_date":"2026-03-24","vou_no":"1361"},{"id":"EXP-114","req_date":"2026-02-24","person":"謝佳珍","div":"婦幼","cert_no":"","account":"一般事務費","stage":"請購","summary":"3/21.3/28辦理「新住民生育保健通譯員教育訓練課程」所需費用-通譯員33000元+自籌款9000元","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-115","req_date":"2026-03-17","person":"謝佳珍","div":"婦幼","cert_no":"02376-4","account":"一般事務費","stage":"實支","summary":"付旺展企業社-印製「新住民生育保健通譯員教育訓練課程」結業證書所需費用-本預算通譯員自籌款","req_amt":2320,"acct_status":"實支","ver_date":"2026-04-07","ver_amt":2320,"vou_date":"2026-05-04","vou_no":"2174"},{"id":"EXP-116","req_date":"2026-03-18","person":"謝佳珍","div":"婦幼","cert_no":"02376-2","account":"一般事務費","stage":"實支","summary":"【本筆共1,500元,，中央補助款支應】 付旺展企業社-辦理新住民生育保健通譯員教育訓練所需紅布條-通譯員","req_amt":0,"acct_status":"實支","ver_date":"2026-03-18","ver_amt":0,"vou_date":"2026-05-04","vou_no":"2174"},{"id":"EXP-117","req_date":"2026-03-23","person":"謝佳珍","div":"婦幼","cert_no":"02376-5","account":"一般事務費","stage":"實支","summary":"【本筆共1,560元,，中央補助款支應】 付育豐企業行-辦理新住民生育保健通譯員教育訓練所需點心費用-通譯員","req_amt":0,"acct_status":"實支","ver_date":"2026-03-23","ver_amt":0,"vou_date":"2026-04-08","vou_no":"1648"},{"id":"EXP-118","req_date":"2026-03-23","person":"謝佳珍","div":"婦幼","cert_no":"00231-1","account":"按日按件計資酬金","stage":"實支","summary":"【本筆共20,000元,，中央補助款支應】 付謝佳珍代墊-辦理3/21新住民生育保健通譯員教育訓練所需講師鐘點費-通譯員","req_amt":0,"acct_status":"實支","ver_date":"2026-03-23","ver_amt":0,"vou_date":"2026-03-27","vou_no":"1418"},{"id":"EXP-119","req_date":"2026-03-25","person":"謝佳珍","div":"婦幼","cert_no":"02376-6","account":"一般事務費","stage":"實支","summary":"【本筆共1,920元,，中央補助款支應】 付謝佳珍代墊-辦理3/21新住民生育保健通譯員教育訓練所需茶水費-通譯員","req_amt":0,"acct_status":"實支","ver_date":"2026-03-25","ver_amt":0,"vou_date":"2026-04-08","vou_no":"1648"},{"id":"EXP-120","req_date":"2026-03-25","person":"謝佳珍","div":"婦幼","cert_no":"02376-7","account":"一般事務費","stage":"實支","summary":"【本筆共6,400元,，中央補助款支應】 付社團法人台灣凝愛關懷弱勢協會-辦理3/21新住民生育保健通譯員教育訓練所需誤餐費-通譯員","req_amt":0,"acct_status":"實支","ver_date":"2026-03-25","ver_amt":0,"vou_date":"2026-04-09","vou_no":"1670"},{"id":"EXP-121","req_date":"2026-03-31","person":"謝佳珍","div":"婦幼","cert_no":"00231-2","account":"按日按件計資酬金","stage":"實支","summary":"付謝佳珍代墊-辦理3/28新住民生育保健通譯員教育訓練所需講師鐘點費-本預算通譯員自籌款","req_amt":4000,"acct_status":"實支","ver_date":"2026-03-31","ver_amt":4000,"vou_date":"2026-04-13","vou_no":"1757"},{"id":"EXP-122","req_date":"2026-04-02","person":"謝佳珍","div":"婦幼","cert_no":"02376-10","account":"一般事務費","stage":"實支","summary":"付社團法人台灣凝愛關懷弱勢協會-辦理3/28新住民生育保健通譯員教育訓練所需誤餐費-通譯員","req_amt":3600,"acct_status":"實支","ver_date":"2026-04-03","ver_amt":3600,"vou_date":"2026-04-21","vou_no":"1944"},{"id":"EXP-123","req_date":"2026-03-25","person":"謝佳珍","div":"婦幼","cert_no":"02376-8","account":"一般事務費","stage":"實支","summary":"辦理3/28新住民生育保健通譯員教育訓練所需誤餐費-本預算通譯員自籌款","req_amt":2400,"acct_status":"實支","ver_date":"2026-04-03","ver_amt":2400,"vou_date":"2026-04-21","vou_no":"1944"},{"id":"EXP-124","req_date":"2026-03-31","person":"謝佳珍","div":"婦幼","cert_no":"02376-9","account":"一般事務費","stage":"實支","summary":"【本筆共1,800元,，中央補助款分攤1,620元】 付謝佳珍代墊-辦理3/28新住民生育保健通譯員教育訓練所需茶水費-通譯員","req_amt":180,"acct_status":"實支","ver_date":"2026-03-31","ver_amt":180,"vou_date":"2026-04-13","vou_no":"1757"},{"id":"EXP-125","req_date":"2026-04-10","person":"秘書室","div":"婦幼","cert_no":"02376-11","account":"一般事務費","stage":"實支","summary":"付震旦行股份有限公司-分攤本科115年3月影印所需費用-本預算通譯員自籌款","req_amt":6000,"acct_status":"實支","ver_date":"2026-04-10","ver_amt":6000,"vou_date":"2026-04-17","vou_no":"1858"},{"id":"EXP-126","req_date":"2026-02-24","person":"薛慈閔","div":"婦幼","cert_no":"01254-1","account":"按日按件計資酬金","stage":"實支","summary":"【通譯員配合款支應】 付小港所等5所-辦理「新住民生育保健通譯員服務計畫」所需二代健保補充保費-本預算婦幼","req_amt":5310,"acct_status":"實支","ver_date":"2026-02-24","ver_amt":5310,"vou_date":"2026-03-04","vou_no":"0851"},{"id":"EXP-127","req_date":"2026-07-31","person":"陳薇絨","div":"婦幼","cert_no":"01254-8","account":"按日按件計資酬金","stage":"實支","summary":"【通譯員配合款支應】 付梓官所等4所-辦理「新住民生育保健通譯員服務計畫」所需二代健保補充保費-本預算婦幼","req_amt":1470,"acct_status":"實支","ver_date":"2026-07-31","ver_amt":1470,"vou_date":"2026-08-10","vou_no":"4624"},{"id":"EXP-128","req_date":"2026-10-20","person":"陳薇絨","div":"婦幼","cert_no":"01254-11","account":"按日按件計資酬金","stage":"實支","summary":"【通譯員配合款支應】 付大樹所等8所-辦理「新住民生育保健通譯員服務計畫」所需二代健保補充保費-本預算婦幼","req_amt":2216,"acct_status":"實支","ver_date":"2026-10-20","ver_amt":2216,"vou_date":"2026-11-05","vou_no":"6789"},{"id":"EXP-129","req_date":"2026-11-09","person":"秘書室","div":"婦幼","cert_no":"02376-12","account":"一般事務費","stage":"實支","summary":"付震旦行股份有限公司-分攤本科115年10月影印所需費用-本預算通譯員自籌款","req_amt":1635,"acct_status":"實支","ver_date":"2026-11-09","ver_amt":1635,"vou_date":"","vou_no":""},{"id":"EXP-130","req_date":"","person":"謝佳珍","div":"婦幼","cert_no":"02375","account":"按日按件計資酬金","stage":"請購","summary":"通譯員服務費","req_amt":105000,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-131","req_date":"2026-01-23","person":"姜安憶","div":"健促","cert_no":"00241-1","account":"短程車資","stage":"實支","summary":"付姜安憶代墊-1月23日至「本業建設建築工地聯合稽查」會勘所需短程車資-本預算","req_amt":705,"acct_status":"實支","ver_date":"2026-01-29","ver_amt":705,"vou_date":"2026-02-06","vou_no":"0512"},{"id":"EXP-132","req_date":"2026-01-29","person":"嚴若眉","div":"職場","cert_no":"00241-2","account":"短程車資","stage":"實支","summary":"付嚴若眉代墊-1月29日至「市立旗津醫院」辦理老健資料同意授權訪查作業所需短程車資-本預算職場","req_amt":935,"acct_status":"實支","ver_date":"2026-02-05","ver_amt":935,"vou_date":"2026-03-02","vou_no":"0713"},{"id":"EXP-133","req_date":"2026-02-04","person":"王珏雅","div":"職場","cert_no":"00241-3","account":"短程車資","stage":"實支","summary":"付薛慈雯代墊-2月4日至「旗山醫院.大政診所.三聖醫院」辦理老健資料同意授權訪查作業所需短程車資-本預算職場","req_amt":2780,"acct_status":"實支","ver_date":"2026-02-09","ver_amt":2780,"vou_date":"2026-03-02","vou_no":"0713"},{"id":"EXP-134","req_date":"","person":"王珏雅","div":"職場","cert_no":"00241","account":"短程車資","stage":"請購","summary":"預控計程車車資所需費用-本預算","req_amt":31035,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-135","req_date":"2026-04-21","person":"秘書室","div":"健促","cert_no":"00241-4","account":"短程車資","stage":"實支","summary":"付和泰移動服務股份有限公司-本科115年3月計程車資-本預算","req_amt":3692,"acct_status":"實支","ver_date":"2026-04-21","ver_amt":3692,"vou_date":"2026-05-04","vou_no":"2175"},{"id":"EXP-136","req_date":"2026-05-26","person":"秘書室","div":"健促","cert_no":"00241-5","account":"短程車資","stage":"實支","summary":"付和泰移動服務股份有限公司-本科115年4月計程車資-本預算","req_amt":3570,"acct_status":"實支","ver_date":"2026-05-26","ver_amt":3570,"vou_date":"2026-06-05","vou_no":"3082"},{"id":"EXP-137","req_date":"2026-06-29","person":"秘書室","div":"健促","cert_no":"00241-6","account":"短程車資","stage":"實支","summary":"付和泰移動服務股份有限公司-本科115年5月計程車資-本預算","req_amt":7526,"acct_status":"實支","ver_date":"2026-06-29","ver_amt":7526,"vou_date":"2026-07-14","vou_no":"3860"},{"id":"EXP-138","req_date":"2026-07-28","person":"秘書室","div":"癌症","cert_no":"00241-7","account":"短程車資","stage":"實支","summary":"付和泰移動服務股份有限公司-本科115年6月計程車資-本預算","req_amt":7714,"acct_status":"實支","ver_date":"2026-07-28","ver_amt":7714,"vou_date":"2026-08-07","vou_no":"4586"},{"id":"EXP-139","req_date":"2026-08-11","person":"秘書室","div":"健促","cert_no":"00241-8","account":"短程車資","stage":"實支","summary":"付和泰移動服務股份有限公司-本科115年7月計程車資-本預算","req_amt":8428,"acct_status":"實支","ver_date":"2026-08-11","ver_amt":8428,"vou_date":"2026-09-01","vou_no":"8428"},{"id":"EXP-140","req_date":"2026-09-18","person":"秘書室","div":"健促","cert_no":"00241-12","account":"短程車資","stage":"實支","summary":"付和泰移動服務股份有限公司-本科115年8月計程車資-本預算","req_amt":7417,"acct_status":"實支","ver_date":"2026-09-18","ver_amt":7417,"vou_date":"2026-10-02","vou_no":"5999"},{"id":"EXP-141","req_date":"2026-08-28","person":"蕭榆穎","div":"癌症","cert_no":"00241-9","account":"短程車資","stage":"實支","summary":"付蕭榆穎代墊-8月28日至「橋頭區衛生所參加健康便利站聯會議」所需短程車資-本預算","req_amt":1055,"acct_status":"實支","ver_date":"2026-08-28","ver_amt":1055,"vou_date":"2026-09-09","vou_no":"5399"},{"id":"EXP-142","req_date":"2026-09-04","person":"蔡昏桂","div":"婦幼","cert_no":"00241-10","account":"短程車資","stage":"實支","summary":"付蔡昏桂代墊-9月3日至「高雄高等法院出庭(品御優案)」所需短程車資-本預算","req_amt":870,"acct_status":"實支","ver_date":"2026-09-04","ver_amt":870,"vou_date":"2026-09-15","vou_no":"5522"},{"id":"EXP-143","req_date":"2026-09-18","person":"蕭榆穎","div":"癌症","cert_no":"00241-13","account":"短程車資","stage":"實支","summary":"付蕭榆穎代墊-9月16日至「美濃國中督導HPV疫苗接種業務」所需短程車資-本預算","req_amt":2515,"acct_status":"實支","ver_date":"2026-09-18","ver_amt":2515,"vou_date":"2026-10-01","vou_no":"5965"},{"id":"EXP-144","req_date":"2026-09-22","person":"姜安憶","div":"健促","cert_no":"00241-14","account":"短程車資","stage":"實支","summary":"付吳培琳代墊-9月19日辦理「健康量六力 ICOPE嘉年華活動」所需短程車資-本預算","req_amt":900,"acct_status":"實支","ver_date":"2026-09-22","ver_amt":900,"vou_date":"2026-10-01","vou_no":"5965"},{"id":"EXP-145","req_date":"2026-09-23","person":"蔡昏桂","div":"婦幼","cert_no":"00241-15","account":"短程車資","stage":"實支","summary":"付蔡昏桂代墊-9月22日至「高雄高等法院出庭(品御優案)」所需短程車資-本預算","req_amt":1700,"acct_status":"實支","ver_date":"2026-09-23","ver_amt":1700,"vou_date":"2026-10-08","vou_no":"6177"},{"id":"EXP-146","req_date":"2026-10-13","person":"王穎婕","div":"癌症","cert_no":"00241-17","account":"短程車資","stage":"實支","summary":"付王穎婕代墊-10月7日辦理「代謝症候群防治計畫說明會與增能講座」」所需短程車資-本預算","req_amt":675,"acct_status":"實支","ver_date":"2026-10-13","ver_amt":675,"vou_date":"2026-10-19","vou_no":"6366"},{"id":"EXP-147","req_date":"2026-10-16","person":"蔡昏桂","div":"婦幼","cert_no":"00241-18","account":"短程車資","stage":"實支","summary":"付蔡昏桂代墊-10月15日至「九如國小附幼辦理塗氟訪查」所需短程車資-本預算","req_amt":490,"acct_status":"實支","ver_date":"2026-10-16","ver_amt":490,"vou_date":"2026-10-22","vou_no":"6522"},{"id":"EXP-148","req_date":"2026-10-22","person":"曾石淼","div":"癌症","cert_no":"00241-19","account":"短程車資","stage":"實支","summary":"付曾石淼代墊-10月21日至「台鋁晶綺會館場勘」所需短程車資-本預算","req_amt":385,"acct_status":"實支","ver_date":"2026-10-22","ver_amt":385,"vou_date":"2026-11-03","vou_no":"6744"},{"id":"EXP-149","req_date":"2026-10-30","person":"蔡昏桂","div":"婦幼","cert_no":"00241-21","account":"短程車資","stage":"實支","summary":"付蔡昏桂代墊-10月29日至「珍馨診所附設產後護理之家實地訪查」所需短程車資-本預算","req_amt":375,"acct_status":"實支","ver_date":"2026-10-30","ver_amt":375,"vou_date":"2026-11-11","vou_no":"6944"},{"id":"EXP-150","req_date":"2026-12-03","person":"吳譽茱","div":"職場","cert_no":"00225-6","account":"資訊服務費","stage":"請購","summary":"付全能資訊科技有限公司-辦理「115年高雄市營業衛生管理系統」維護案所需費用-本預算職場","req_amt":113148,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-151","req_date":"2026-02-04","person":"鄭珮涵","div":"婦幼","cert_no":"00225-8","account":"資訊服務費","stage":"實支","summary":"訂閱「Microsoft 365 Apps 企業版」所需費用-本預算婦幼","req_amt":5049,"acct_status":"實支","ver_date":"2026-04-27","ver_amt":5049,"vou_date":"2026-05-04","vou_no":"2169"},{"id":"EXP-152","req_date":"2026-02-04","person":"曾石淼","div":"癌症","cert_no":"00225-2","account":"資訊服務費","stage":"實支","summary":"付百羽科技有限公司-電腦維修、更換硬碟、系統安裝設定等費用-本預算癌症","req_amt":9200,"acct_status":"實支","ver_date":"2026-03-04","ver_amt":9200,"vou_date":"2026-03-24","vou_no":"1333"},{"id":"EXP-153","req_date":"2026-02-10","person":"林芬如","div":"婦幼","cert_no":"00225-3","account":"資訊服務費","stage":"實支","summary":"付百羽科技有限公司-維修、更換電腦硬碟所需費用-本預算婦幼","req_amt":5000,"acct_status":"實支","ver_date":"2026-03-05","ver_amt":5000,"vou_date":"2026-03-13","vou_no":"1100"},{"id":"EXP-154","req_date":"2026-02-23","person":"黃怡錦","div":"健促","cert_no":"00225-7","account":"資訊服務費","stage":"請購","summary":"辦理「115年度社區健康資源平台」網站維護所需費用-本預算健促(改00442-432整合計畫支應)","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-155","req_date":"2026-04-07","person":"王珏雅","div":"職場","cert_no":"00225-9","account":"資訊服務費","stage":"實支","summary":"付精誠軟體服務股份有限公司-續訂閱「Microsoft 365 Apps 企業版」所需費用-本預算職場","req_amt":5049,"acct_status":"實支","ver_date":"2026-06-18","ver_amt":5049,"vou_date":"2026-07-01","vou_no":"3600"},{"id":"EXP-156","req_date":"2026-02-04","person":"人事室","div":"健促","cert_no":"00237-19","account":"一般事務費","stage":"實支","summary":"付旺展企業社-製作健管科同仁職名牌(壓克力磁鐵)所需費用-本預算","req_amt":380,"acct_status":"實支","ver_date":"2026-04-07","ver_amt":380,"vou_date":"2026-05-04","vou_no":"2174"},{"id":"EXP-157","req_date":"2026-02-05","person":"周育微","div":"婦幼","cert_no":"00233-2","account":"國內組織會費","stage":"實支","summary":"付周育微代墊-繳納115年度台灣公共衛生學會團體會員會費-本預算婦幼","req_amt":5000,"acct_status":"實支","ver_date":"2026-02-25","ver_amt":5000,"vou_date":"2026-03-03","vou_no":"0800"},{"id":"EXP-158","req_date":"2026-02-10","person":"陳盈均","div":"癌症","cert_no":"00233-1","account":"國內組織會費","stage":"實支","summary":"付陳盈均代墊-繳納115年度護理師護士公會年度會費-本預算","req_amt":5000,"acct_status":"實支","ver_date":"2026-02-24","ver_amt":5000,"vou_date":"2026-03-03","vou_no":"0800"},{"id":"EXP-159","req_date":"2026-03-02","person":"林孟妏","div":"健促","cert_no":"00233-3","account":"國內組織會費","stage":"實支","summary":"付林孟妏代墊-繳納115年度台灣健康城市聯盟常年會費-本預算健促","req_amt":10000,"acct_status":"實支","ver_date":"2026-03-30","ver_amt":10000,"vou_date":"2026-04-07","vou_no":"1585"},{"id":"EXP-160","req_date":"2026-02-12","person":"秘書室","div":"健促","cert_no":"00237-9","account":"一般事務費","stage":"實支","summary":"付震旦行股份有限公司-分攤本科115年1月影印所需費用-本預算(改00433-150衛保+00436-28HPV支應)","req_amt":0,"acct_status":"實支","ver_date":"2026-02-12","ver_amt":0,"vou_date":"2026-03-02","vou_no":"0718"},{"id":"EXP-161","req_date":"2026-01-16","person":"林芬如","div":"婦幼","cert_no":"00982","account":"一般事務費","stage":"請購","summary":"預借辦理「114學年度補助地方推動學齡前兒童視力篩檢試辦計畫」所需費用-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-162","req_date":"2026-02-11","person":"林芬如","div":"婦幼","cert_no":"00982-1","account":"一般事務費","stage":"實支","summary":"付大同影印印刷社-印製「114學年度學齡前兒童視力篩檢試辦計畫」篩檢表單所需費用-本預算婦幼","req_amt":3226,"acct_status":"實支","ver_date":"2026-02-11","ver_amt":3226,"vou_date":"2026-03-18","vou_no":"1149"},{"id":"EXP-163","req_date":"2026-02-11","person":"林芬如","div":"婦幼","cert_no":"","account":"一般事務費","stage":"實支","summary":"2/6及2/12辦理「114學年度學齡前兒童視力篩檢試辦計畫」工作說明會所需誤餐茶水及講師費用-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-164","req_date":"2026-03-05","person":"林芬如","div":"婦幼","cert_no":"00982-3","account":"一般事務費","stage":"實支","summary":"付永欣儀器有限公司-「114學年度學齡前兒童視力篩檢試辦計畫」篩檢儀器所需使用耗材費用-本預算婦幼","req_amt":775,"acct_status":"實支","ver_date":"2026-03-05","ver_amt":775,"vou_date":"2026-03-18","vou_no":"1149"},{"id":"EXP-165","req_date":"2026-05-27","person":"王玨雅","div":"婦幼","cert_no":"04637-7","account":"一般事務費","stage":"轉正","summary":"科目轉正-辦理114學年度學齡前兒童視力篩檢試辦計畫篩檢所需相關費用-學前視力","req_amt":-4001,"acct_status":"轉正","ver_date":"2026-05-28","ver_amt":-4001,"vou_date":"2026-06-08","vou_no":"0034"},{"id":"EXP-166","req_date":"2026-01-05","person":"吳宜樺","div":"婦幼","cert_no":"","account":"其他業務租金(口腔)","stage":"請購","summary":"健管科115年1-6月租賃二臺電腦所需費用(4,200元×6月)-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-167","req_date":"2026-04-02","person":"吳宜樺","div":"婦幼","cert_no":"00539-1","account":"其他業務租金(口腔)","stage":"實支","summary":"付百羽科技有限公司-115年1-2月租賃二臺電腦所需費用-本預算口腔","req_amt":8400,"acct_status":"實支","ver_date":"2026-04-03","ver_amt":8400,"vou_date":"2026-04-13","vou_no":"1757"},{"id":"EXP-168","req_date":"2026-05-14","person":"吳宜樺","div":"婦幼","cert_no":"00539-2","account":"其他業務租金(口腔)","stage":"實支","summary":"付百羽科技有限公司-115年3-4月租賃二臺電腦所需費用-本預算口腔","req_amt":8400,"acct_status":"實支","ver_date":"2026-05-14","ver_amt":8400,"vou_date":"2026-05-25","vou_no":"2777"},{"id":"EXP-169","req_date":"2026-06-25","person":"吳宜樺","div":"婦幼","cert_no":"00539-3","account":"其他業務租金(口腔)","stage":"實支","summary":"付百羽科技有限公司-115年5-6月租賃二臺電腦所需費用-本預算口腔","req_amt":8400,"acct_status":"實支","ver_date":"2026-06-25","ver_amt":8400,"vou_date":"2026-07-03","vou_no":"3636"},{"id":"EXP-170","req_date":"2026-06-24","person":"吳宜樺","div":"婦幼","cert_no":"00539","account":"未歸類科目","stage":"請購","summary":"健管科115年7-12月租賃二臺電腦所需費用(5,000元×6月)-本預算口腔(改墊付-口腔10696支應)","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-171","req_date":"2026-01-26","person":"吳宜樺","div":"婦幼","cert_no":"00539-4","account":"其他業務租金(口腔)","stage":"實支","summary":"付社團法人高雄市牙醫師公會-辦理「115年高雄市國小學童校園口腔保健潔牙觀摩活動」補助遊覽車租金費用-本預算口腔","req_amt":61258,"acct_status":"實支","ver_date":"2026-06-03","ver_amt":61258,"vou_date":"2026-06-10","vou_no":"3168"},{"id":"EXP-172","req_date":"2026-01-12","person":"杜翊寧","div":"癌症","cert_no":"00537-1","account":"通訊費(口腔)","stage":"實支","summary":"付杜翊寧代墊-辦理口腔癌暨檳榔防治業務所需費用--本預算口腔","req_amt":9250,"acct_status":"實支","ver_date":"2026-01-16","ver_amt":9250,"vou_date":"2026-01-22","vou_no":"0133"},{"id":"EXP-173","req_date":"2026-01-05","person":"杜翊寧","div":"癌症","cert_no":"00544","account":"一般事務費(口腔)","stage":"請購","summary":"提供民眾戒檳指導服務、培訓人力、辦理院所獎勵計畫等所需費用-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-174","req_date":"2026-11-04","person":"杜翊寧","div":"癌症","cert_no":"00544-39","account":"一般事務費(口腔)","stage":"轉正","summary":"預付杜翊寧-提供民眾戒檳指導服務獎勵計畫所需全聯商品禮券費用-本預算口腔","req_amt":109000,"acct_status":"轉正","ver_date":"2026-11-25","ver_amt":109000,"vou_date":"2026-11-17","vou_no":"7132"},{"id":"EXP-175","req_date":"2026-11-17","person":"杜翊寧","div":"癌症","cert_no":"00544-43","account":"一般事務費(口腔)","stage":"請購","summary":"辦理院所戒檳指導服務獎勵計畫所需購置獎牌費用-本預算口腔","req_amt":4800,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-176","req_date":"2026-11-20","person":"蕭榆穎","div":"癌症","cert_no":"00544-45","account":"一般事務費(口腔)","stage":"請購","summary":"辦理口腔癌篩檢防治業務所需購置辦公文具用品費用-本預算口腔","req_amt":4197,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-177","req_date":"2026-11-20","person":"蕭榆穎","div":"癌症","cert_no":"00544-46","account":"一般事務費(口腔)","stage":"請購","summary":"辦理檳榔健康危害防制及口腔癌篩檢業務所需購置衛教品費用-本預算口腔","req_amt":21000,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-178","req_date":"2026-01-09","person":"杜翊寧","div":"癌症","cert_no":"00544","account":"一般事務費(口腔)","stage":"請購","summary":"辦理市長錄製癌症篩檢宣導口播檔所需費用-本預算口腔","req_amt":3000,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-179","req_date":"2026-01-12","person":"杜翊寧","div":"癌症","cert_no":"00542鐘點 00544一般","account":"按日按件計資酬金(口腔)","stage":"請購","summary":"【完成，減簽2,235元】辦理「非牙科、非耳鼻喉科專科醫師口腔黏膜檢查教育訓練」所需費用共50,000元(鐘點32,000元+一般18,000元)-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-180","req_date":"2026-01-12","person":"杜翊寧","div":"癌症","cert_no":"00542鐘點 00544一般","account":"一般事務費(口腔)","stage":"請購","summary":"【完成，減簽2,235元】辦理「非牙科、非耳鼻喉科專科醫師口腔黏膜檢查教育訓練」所需費用共50,000元(鐘點32,000元+一般18,000元)-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-181","req_date":"2026-03-16","person":"杜翊寧","div":"癌症","cert_no":"00542-2","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-辦理3/15「非牙科、非耳鼻喉科專科醫師口腔黏膜檢查教育訓練」所需講師費-本預算口腔(改08660-02受託0646支應)","req_amt":0,"acct_status":"實支","ver_date":"2026-03-16","ver_amt":0,"vou_date":"2026-03-19","vou_no":"1229"},{"id":"EXP-182","req_date":"2026-03-16","person":"杜翊寧","div":"癌症","cert_no":"00544-6","account":"一般事務費(口腔)","stage":"實支","summary":"付廖靜珠代墊-3/15「非牙科、非耳鼻喉科專科醫師口腔黏膜檢查教育訓練」所需誤餐茶水費用-本預算口腔(改08660-02受託0646支應)","req_amt":0,"acct_status":"實支","ver_date":"2026-03-16","ver_amt":0,"vou_date":"2026-03-19","vou_no":"7515"},{"id":"EXP-183","req_date":"2026-07-28","person":"杜翊寧","div":"癌症","cert_no":"00542-10","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-辦理7/26「非牙科、非耳鼻喉科專科醫師口腔黏膜檢查教育訓練」所需講師費-本預算口腔(改08660-02受託0646支應)","req_amt":0,"acct_status":"實支","ver_date":"2026-07-28","ver_amt":0,"vou_date":"2026-08-04","vou_no":"4517"},{"id":"EXP-184","req_date":"2026-07-28","person":"杜翊寧","div":"癌症","cert_no":"00544-19","account":"一般事務費(口腔)","stage":"實支","summary":"付廖靜珠代墊-7/26「非牙科、非耳鼻喉科專科醫師口腔黏膜檢查教育訓練」所需誤餐茶水費用-本預算口腔(改08660-02受託0646支應)","req_amt":0,"acct_status":"實支","ver_date":"2026-07-28","ver_amt":0,"vou_date":"2026-08-03","vou_no":"4408"},{"id":"EXP-185","req_date":"2026-01-14","person":"杜翊寧","div":"癌症","cert_no":"00542","account":"按日按件計資酬金(口腔)","stage":"請購","summary":"與陽光基金會合作辦理115年度菸檳防制宣導所需費用(60場×1,000元)-本預算口腔","req_amt":3000,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-186","req_date":"2026-03-13","person":"杜翊寧","div":"癌症","cert_no":"00542-1","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-與陽光基金會合作校園拒檳宣導講師費用-本預算口腔(先改受託大林蒲0641支應,再轉受託口腔0646，共27,000元)","req_amt":0,"acct_status":"實支","ver_date":"2026-03-13","ver_amt":0,"vou_date":"2026-03-24","vou_no":"1333"},{"id":"EXP-187","req_date":"2026-03-31","person":"杜翊寧","div":"癌症","cert_no":"00542-3","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-與陽光基金會合作校園拒檳宣導講師費用-本預算口腔(先改受託大林蒲0641支應,再轉受託口腔0646，共27,000元)","req_amt":0,"acct_status":"實支","ver_date":"2026-03-31","ver_amt":0,"vou_date":"2026-04-13","vou_no":"1757"},{"id":"EXP-188","req_date":"2026-04-15","person":"杜翊寧","div":"癌症","cert_no":"00542-4","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-與陽光基金會合作校園拒檳宣導講師費用-本預算口腔(先改受託大林蒲0641支應,再轉受託口腔0646，共27,000元)","req_amt":0,"acct_status":"實支","ver_date":"2026-04-15","ver_amt":0,"vou_date":"2026-04-22","vou_no":"1993"},{"id":"EXP-189","req_date":"2026-04-20","person":"杜翊寧","div":"癌症","cert_no":"00542-5","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-與陽光基金會合作校園拒檳宣導講師費用-本預算口腔(先改受託大林蒲0641支應,再轉受託口腔0646，共27,000元)","req_amt":0,"acct_status":"實支","ver_date":"2026-04-20","ver_amt":0,"vou_date":"2026-05-04","vou_no":"2121"},{"id":"EXP-190","req_date":"2026-05-05","person":"杜翊寧","div":"癌症","cert_no":"00542-6","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-與陽光基金會合作校園拒檳宣導講師費用-本預算口腔(先改受託大林蒲0641支應,再轉受託口腔0646，共27,000元)","req_amt":0,"acct_status":"實支","ver_date":"2026-05-05","ver_amt":0,"vou_date":"2026-05-12","vou_no":"2449"},{"id":"EXP-191","req_date":"2026-05-21","person":"杜翊寧","div":"癌症","cert_no":"00542-7","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-與陽光基金會合作校園拒檳宣導講師費用-本預算口腔(先改受託大林蒲0641支應,再轉受託口腔0646，共27,000元)","req_amt":0,"acct_status":"實支","ver_date":"2026-05-21","ver_amt":0,"vou_date":"2026-06-01","vou_no":"2866"},{"id":"EXP-192","req_date":"2026-06-11","person":"杜翊寧","div":"癌症","cert_no":"00542-8","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-與陽光基金會合作校園拒檳宣導講師費用-本預算口腔(先改受託大林蒲0641支應,再轉受託口腔0646，共27,000元)","req_amt":0,"acct_status":"實支","ver_date":"2026-06-11","ver_amt":0,"vou_date":"2026-07-03","vou_no":"3636"},{"id":"EXP-193","req_date":"2026-06-24","person":"杜翊寧","div":"癌症","cert_no":"00542-9","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-與陽光基金會合作校園拒檳宣導講師費用-本預算口腔","req_amt":2000,"acct_status":"實支","ver_date":"2026-06-24","ver_amt":2000,"vou_date":"2026-07-06","vou_no":"3688"},{"id":"EXP-194","req_date":"2026-09-04","person":"杜翊寧","div":"癌症","cert_no":"00542-12","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-與陽光基金會合作校園拒檳宣導講師費用-本預算口腔","req_amt":4000,"acct_status":"實支","ver_date":"2026-09-04","ver_amt":4000,"vou_date":"2026-09-15","vou_no":"5522"},{"id":"EXP-195","req_date":"2026-09-23","person":"杜翊寧","div":"癌症","cert_no":"00542-15","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-與陽光基金會合作校園拒檳宣導講師費用-本預算口腔(先改受託大林蒲0641支應,再轉受託口腔0646，共27,000元)","req_amt":0,"acct_status":"實支","ver_date":"2026-09-23","ver_amt":0,"vou_date":"2026-10-01","vou_no":"5965"},{"id":"EXP-196","req_date":"2026-10-30","person":"杜翊寧","div":"癌症","cert_no":"00542-19","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-與陽光基金會合作校園拒檳宣導講師費用-本預算口腔","req_amt":4000,"acct_status":"實支","ver_date":"2026-10-30","ver_amt":4000,"vou_date":"2026-11-16","vou_no":"7066"},{"id":"EXP-197","req_date":"","person":"杜翊寧","div":"癌症","cert_no":"","account":"未歸類科目","stage":"請購","summary":"付廖靜珠代墊-與陽光基金會合作校園拒檳宣導講師費用-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-198","req_date":"","person":"杜翊寧","div":"癌症","cert_no":"","account":"未歸類科目","stage":"請購","summary":"付廖靜珠代墊-與陽光基金會合作校園拒檳宣導講師費用-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-199","req_date":"","person":"杜翊寧","div":"癌症","cert_no":"","account":"未歸類科目","stage":"請購","summary":"付廖靜珠代墊-與陽光基金會合作校園拒檳宣導講師費用-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-200","req_date":"2026-01-16","person":"杜翊寧","div":"癌症","cert_no":"00544","account":"一般事務費(口腔)","stage":"請購","summary":"製作「無檳人生青春加分」教具及宣導品所需費用共148,500元-本預算口腔(改08660受託0646支應)","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-201","req_date":"2026-02-12","person":"杜翊寧","div":"癌症","cert_no":"00544-2","account":"一般事務費(口腔)","stage":"實支","summary":"付孟勛企業社-製作「無檳人生青春加分」教具所需費用-本預算口腔(改08660-01受託0646支應)","req_amt":0,"acct_status":"實支","ver_date":"2026-02-12","ver_amt":0,"vou_date":"2026-03-02","vou_no":"0777"},{"id":"EXP-202","req_date":"2026-04-08","person":"杜翊寧","div":"癌症","cert_no":"02377-1","account":"一般事務費(口腔)","stage":"實支","summary":"付雷科斯國際有限公司-製作「無檳人生青春加分」宣導圓扇所需費用-受託(改08660-02受託0646支應)","req_amt":0,"acct_status":"實支","ver_date":"2026-04-08","ver_amt":0,"vou_date":"2026-04-15","vou_no":"1804"},{"id":"EXP-203","req_date":"2026-01-21","person":"杜翊寧","div":"癌症","cert_no":"00544","account":"一般事務費(口腔)","stage":"請購","summary":"辦理「115年口腔癌高癌化困難陽性個案獎勵計畫」所需費用-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-204","req_date":"2026-02-05","person":"杜翊寧","div":"癌症","cert_no":"00544-1","account":"一般事務費(口腔)","stage":"預付","summary":"預付杜翊寧-「115年口腔癌高癌化困難陽性個案獎勵計畫」所需費用-本預算口腔","req_amt":140000,"acct_status":"轉正","ver_date":"2026-02-12","ver_amt":140000,"vou_date":"2026-02-06","vou_no":"0482"},{"id":"EXP-205","req_date":"2026-02-02","person":"王穎婕","div":"癌症","cert_no":"00544","account":"一般事務費(口腔)","stage":"請購","summary":"辦理「115年度衛教主軸主視覺設計及成果報告書美編排版」所需費用-本預算口腔","req_amt":49000,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-206","req_date":"2026-02-11","person":"杜翊寧","div":"癌症","cert_no":"00544-5","account":"一般事務費(口腔)","stage":"實支","summary":"付大同影印印刷社-印製「青少年口腔癌防制單張」所需費用-本預算口腔","req_amt":3500,"acct_status":"實支","ver_date":"2026-03-05","ver_amt":3500,"vou_date":"2026-03-18","vou_no":"1149"},{"id":"EXP-207","req_date":"2026-01-23","person":"蕭榆穎","div":"癌症","cert_no":"","account":"通訊費(口腔)","stage":"請購","summary":"核撥38區衛生所推動口腔癌防治業務所需經費(共355,500元)-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-208","req_date":"2026-01-23","person":"蕭榆穎","div":"癌症","cert_no":"","account":"按日按件計資酬金(口腔)","stage":"請購","summary":"核撥38區衛生所推動口腔癌防治業務所需經費(共355,500元)-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-209","req_date":"2026-01-23","person":"蕭榆穎","div":"癌症","cert_no":"","account":"一般事務費(口腔)","stage":"請購","summary":"核撥38區衛生所推動口腔癌防治業務所需經費(共355,500元)-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-210","req_date":"2026-02-24","person":"蕭榆穎","div":"癌症","cert_no":"00544-3","account":"通訊費(口腔)","stage":"預付","summary":"預付38區衛生所推動口腔癌防治業務第一期款經費(共177,750元)-本預算口腔","req_amt":25700,"acct_status":"轉正","ver_date":"","ver_amt":25700,"vou_date":"2026-03-02","vou_no":"0725"},{"id":"EXP-211","req_date":"2026-02-24","person":"蕭榆穎","div":"癌症","cert_no":"00544-3","account":"按日按件計資酬金(口腔)","stage":"預付","summary":"預付38區衛生所推動口腔癌防治業務第一期款經費(共177,750元)-本預算口腔","req_amt":126350,"acct_status":"轉正","ver_date":"","ver_amt":126350,"vou_date":"2026-03-02","vou_no":"0725"},{"id":"EXP-212","req_date":"2026-02-24","person":"蕭榆穎","div":"癌症","cert_no":"00544-3","account":"一般事務費(口腔)","stage":"預付","summary":"預付38區衛生所推動口腔癌防治業務第一期款經費(共177,750元)-本預算口腔","req_amt":25700,"acct_status":"轉正","ver_date":"","ver_amt":25700,"vou_date":"2026-03-02","vou_no":"0725"},{"id":"EXP-213","req_date":"2026-07-08","person":"許婕禹","div":"癌症","cert_no":"00544-4","account":"通訊費(口腔)","stage":"預付","summary":"預付38區衛生所推動口腔癌防治業務第二期款經費(共177,750元)-本預算口腔","req_amt":25700,"acct_status":"轉正","ver_date":"","ver_amt":25700,"vou_date":"2026-07-15","vou_no":"3956"},{"id":"EXP-214","req_date":"2026-07-08","person":"許婕禹","div":"癌症","cert_no":"00544-4","account":"按日按件計資酬金(口腔)","stage":"預付","summary":"預付38區衛生所推動口腔癌防治業務第二期款經費(共177,750元)-本預算口腔","req_amt":126350,"acct_status":"轉正","ver_date":"","ver_amt":126350,"vou_date":"2026-07-15","vou_no":"3956"},{"id":"EXP-215","req_date":"2026-07-08","person":"許婕禹","div":"癌症","cert_no":"00544-4","account":"一般事務費(口腔)","stage":"預付","summary":"預付38區衛生所推動口腔癌防治業務第二期款經費(共177,750元)-本預算口腔","req_amt":25700,"acct_status":"轉正","ver_date":"","ver_amt":25700,"vou_date":"2026-07-15","vou_no":"3956"},{"id":"EXP-216","req_date":"2026-02-12","person":"薛慈閔","div":"婦幼","cert_no":"01254","account":"按日按件計資酬金","stage":"請購","summary":"辦理「新住民生育保健通譯員服務計畫」所需二代健保補充保費-本預算婦幼","req_amt":29570,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-217","req_date":"2026-02-24","person":"薛慈閔","div":"婦幼","cert_no":"01254-1","account":"按日按件計資酬金","stage":"實支","summary":"【本筆共5,310元,，由通譯員配合款支應】 付小港所等5所-辦理「新住民生育保健通譯員服務計畫」所需二代健保補充保費-本預算婦幼","req_amt":0,"acct_status":"實支","ver_date":"2026-02-24","ver_amt":0,"vou_date":"2026-03-04","vou_no":"0851"},{"id":"EXP-218","req_date":"2026-07-31","person":"陳薇絨","div":"婦幼","cert_no":"01254-8","account":"按日按件計資酬金","stage":"實支","summary":"【本筆共1,470元,，由通譯員配合款支應】 付梓官所等4所-辦理「新住民生育保健通譯員服務計畫」所需二代健保補充保費-本預算婦幼","req_amt":0,"acct_status":"實支","ver_date":"2026-07-31","ver_amt":0,"vou_date":"2026-08-10","vou_no":"4624"},{"id":"EXP-219","req_date":"2026-10-20","person":"陳薇絨","div":"婦幼","cert_no":"01254-11","account":"按日按件計資酬金","stage":"實支","summary":"【本筆共2,216元,，由通譯員配合款支應】 付大樹所等8所-辦理「新住民生育保健通譯員服務計畫」所需二代健保補充保費-本預算婦幼","req_amt":0,"acct_status":"實支","ver_date":"2026-10-20","ver_amt":0,"vou_date":"2026-11-05","vou_no":"6789"},{"id":"EXP-220","req_date":"2026-12-03","person":"陳薇絨","div":"婦幼","cert_no":"01254-17","account":"按日按件計資酬金","stage":"實支","summary":"付大樹所等7所-辦理「新住民生育保健通譯員服務計畫」所需二代健保補充保費-本預算婦幼","req_amt":8434,"acct_status":"實支","ver_date":"2026-12-03","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-221","req_date":"","person":"","div":"婦幼","cert_no":"","account":"未歸類科目","stage":"請購","summary":"付OO所等O所-辦理「新住民生育保健通譯員服務計畫」所需二代健保補充保費-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-222","req_date":"2026-02-13","person":"薛慈閔","div":"婦幼","cert_no":"00224-13","account":"通訊費","stage":"實支","summary":"付王玨雅代墊-寄送孕媽咪/爸爸孕產育兒衛教手冊至本市院所所需費用-本預算婦幼(改00433-150衛保支應)","req_amt":0,"acct_status":"實支","ver_date":"2026-02-24","ver_amt":0,"vou_date":"2026-03-24","vou_no":"1333"},{"id":"EXP-223","req_date":"2026-01-13","person":"吳譽茱","div":"職場","cert_no":"00232-1","account":"按日按件計資酬金","stage":"實支","summary":"付游美惠等3人-辦理「高雄市營業衛生管理自治條例」草案之性別友善服務或設施自主檢核表審查所需費用-本預算職場","req_amt":5520,"acct_status":"實支","ver_date":"2026-02-24","ver_amt":5520,"vou_date":"2026-03-09","vou_no":"0988"},{"id":"EXP-224","req_date":"","person":"吳佳芬","div":"職場","cert_no":"00225-11","account":"資訊服務費","stage":"請購","summary":"115年老人健康檢查資訊系統維護費用-本預算職場金額269,400元(可能實支可減47,250元)","req_amt":269400,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-225","req_date":"2026-12-08","person":"企劃室","div":"職場","cert_no":"00237","account":"一般事務費","stage":"請購","summary":"預控115年度各科室報紙訂購經費(本科自由時報)，240/月*12月=2,880元-本預算","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-226","req_date":"2026-03-11","person":"企劃室","div":"職場","cert_no":"00237-12","account":"一般事務費","stage":"實支","summary":"付日騰辦事處-115年度1-3月各科室報紙訂購經費(本科自由時報)-本預算職場","req_amt":720,"acct_status":"實支","ver_date":"2026-03-13","ver_amt":720,"vou_date":"2026-03-18","vou_no":"1149"},{"id":"EXP-227","req_date":"2026-06-22","person":"企劃室","div":"婦幼","cert_no":"00237-13","account":"一般事務費","stage":"實支","summary":"付日騰辦事處-115年度4-6月各科室報紙訂購經費(本科自由時報)-本預算婦幼","req_amt":720,"acct_status":"實支","ver_date":"2026-06-22","ver_amt":720,"vou_date":"2026-08-18","vou_no":"4834"},{"id":"EXP-228","req_date":"2026-09-09","person":"企劃室","div":"健促","cert_no":"00237-14","account":"一般事務費","stage":"實支","summary":"付日騰辦事處-115年度7-9月各科室報紙訂購經費(本科自由時報)-本預算健促","req_amt":720,"acct_status":"實支","ver_date":"2026-09-09","ver_amt":720,"vou_date":"","vou_no":""},{"id":"EXP-229","req_date":"1900-01-09","person":"企劃室","div":"癌症","cert_no":"00237-15","account":"一般事務費","stage":"請購","summary":"付日騰辦事處-115年度10-12月各科室報紙訂購經費(本科自由時報)-本預算癌症","req_amt":720,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-230","req_date":"2026-12-22","person":"秘書室","div":"職場","cert_no":"00237-3","account":"一般事務費","stage":"實支","summary":"付港都有線電視股份有限公司-115年有線電視(第四台)收視費用分攤-本預算","req_amt":3000,"acct_status":"實支","ver_date":"2026-01-26","ver_amt":3000,"vou_date":"2026-02-02","vou_no":"0418"},{"id":"EXP-231","req_date":"2026-12-22","person":"曾堉桁","div":"婦幼","cert_no":"00237-37","account":"一般事務費","stage":"實支","summary":"付當代法律雜誌股份有限公司-出版「高雄市降低嬰兒死亡率研討會」專書所需費用-本預算婦幼","req_amt":149800,"acct_status":"實支","ver_date":"2026-06-29","ver_amt":149800,"vou_date":"2026-07-07","vou_no":"3711"},{"id":"EXP-232","req_date":"2026-02-25","person":"姜安憶","div":"健促","cert_no":"00230-1","account":"按日按件計資酬金","stage":"實支","summary":"付姜安憶代墊-辦理「聯合醫院銀髮健身俱樂部AI健康數據專家會議」所需費用-本預算健促","req_amt":2500,"acct_status":"實支","ver_date":"2026-03-17","ver_amt":2500,"vou_date":"2026-03-24","vou_no":"1333"},{"id":"EXP-233","req_date":"2026-01-16","person":"薛慈雯","div":"職場","cert_no":"00226租金 00231按日 00237一般 00240旅費","account":"其他業務租金","stage":"請購","summary":"【1006承辦同仁告知，本案完成，減簽44,955元】 辦理115年大林蒲及鳳鼻頭地區全人照護計畫所需費用共119,606元(一般87,000元+按日24,506元+租金3,000元+旅費5,100元)-職場","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-234","req_date":"2026-01-16","person":"薛慈雯","div":"職場","cert_no":"00226租金 00231按日 00237一般 00240旅費","account":"按日按件計資酬金","stage":"請購","summary":"【1006承辦同仁告知，本案完成，減簽44,955元】 辦理115年大林蒲及鳳鼻頭地區全人照護計畫所需費用共119,606元(一般87,000元+按日24,506元+租金3,000元+旅費5,100元)-職場","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-235","req_date":"2026-01-16","person":"薛慈雯","div":"職場","cert_no":"00226租金 00231按日 00237一般 00240旅費","account":"一般事務費","stage":"請購","summary":"【1006承辦同仁告知，本案完成，減簽44,955元】 辦理115年大林蒲及鳳鼻頭地區全人照護計畫所需費用共119,606元(一般87,000元+按日24,506元+租金3,000元+旅費5,100元)-職場","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-236","req_date":"2026-01-16","person":"薛慈雯","div":"職場","cert_no":"00226租金 00231按日 00237一般 00240旅費","account":"國內旅費","stage":"請購","summary":"【1006承辦同仁告知，本案完成，減簽44,955元】 辦理115年大林蒲及鳳鼻頭地區全人照護計畫所需費用共119,606元(一般87,000元+按日24,506元+租金3,000元+旅費5,100元)-職場","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-237","req_date":"2026-02-26","person":"薛慈雯","div":"職場","cert_no":"00237-16","account":"一般事務費","stage":"實支","summary":"付浩色創意設計工作室-印製115年大林蒲計畫課程文宣所需費用-職場","req_amt":13100,"acct_status":"實支","ver_date":"2026-03-16","ver_amt":13100,"vou_date":"2026-03-19","vou_no":"1228"},{"id":"EXP-238","req_date":"2026-04-10","person":"薛慈雯","div":"職場","cert_no":"00237-20","account":"一般事務費","stage":"實支","summary":"付旺展企業社-辦理115年大林蒲計畫雄健康補給站課程所需茶水費用-職場","req_amt":7550,"acct_status":"實支","ver_date":"2026-04-17","ver_amt":7550,"vou_date":"2026-05-04","vou_no":"2174"},{"id":"EXP-239","req_date":"2026-04-20","person":"薛慈雯","div":"職場","cert_no":"00231-3","account":"按日按件計資酬金","stage":"實支","summary":"付薛慈雯代墊-4/17辦理115年大林蒲計畫雄健康補給站課程所需講師鐘點費用-職場","req_amt":2000,"acct_status":"實支","ver_date":"2026-04-20","ver_amt":2000,"vou_date":"2026-05-04","vou_no":"2121"},{"id":"EXP-240","req_date":"2026-04-28","person":"薛慈雯","div":"職場","cert_no":"00240-8","account":"國內旅費","stage":"實支","summary":"付薛慈雯代墊-4/17.4/24至大林浦教會辦理課程所需旅費-職場","req_amt":340,"acct_status":"實支","ver_date":"2026-04-28","ver_amt":340,"vou_date":"2026-05-25","vou_no":"2797"},{"id":"EXP-241","req_date":"2026-04-28","person":"薛慈雯","div":"職場","cert_no":"00231-5","account":"按日按件計資酬金","stage":"實支","summary":"付薛慈雯代墊-4/24辦理115年大林蒲計畫雄健康補給站課程所需講師鐘點費用-職場","req_amt":2000,"acct_status":"實支","ver_date":"2026-04-28","ver_amt":2000,"vou_date":"2026-05-06","vou_no":"2277"},{"id":"EXP-242","req_date":"2026-05-20","person":"薛慈雯","div":"職場","cert_no":"00237-27","account":"一般事務費","stage":"實支","summary":"付薛慈雯代墊-辦理115年大林蒲計畫雄健康補給站課程所需材料費用-職場","req_amt":3544,"acct_status":"實支","ver_date":"2026-05-25","ver_amt":3544,"vou_date":"2026-06-01","vou_no":"2866"},{"id":"EXP-243","req_date":"2026-05-25","person":"薛慈雯","div":"職場","cert_no":"00231-6","account":"按日按件計資酬金","stage":"實支","summary":"付薛慈雯代墊-5/22辦理115年大林蒲計畫雄健康補給站課程所需講師鐘點費用-職場","req_amt":2000,"acct_status":"實支","ver_date":"2026-05-25","ver_amt":2000,"vou_date":"2026-06-02","vou_no":"2977"},{"id":"EXP-244","req_date":"2026-05-27","person":"薛慈雯","div":"職場","cert_no":"00237-31","account":"一般事務費","stage":"實支","summary":"付薛慈雯代墊-辦理115年大林蒲計畫雄健康補給站課程所需材料費用-職場","req_amt":615,"acct_status":"實支","ver_date":"2026-06-04","ver_amt":615,"vou_date":"2026-06-10","vou_no":"3166"},{"id":"EXP-245","req_date":"2026-06-01","person":"薛慈雯","div":"職場","cert_no":"00231-7","account":"按日按件計資酬金","stage":"實支","summary":"付薛慈雯代墊-5/29辦理115年大林蒲計畫雄健康補給站課程所需講師鐘點費用-職場","req_amt":2000,"acct_status":"實支","ver_date":"2026-06-01","ver_amt":2000,"vou_date":"2026-06-10","vou_no":"3166"},{"id":"EXP-246","req_date":"2026-06-02","person":"薛慈雯","div":"職場","cert_no":"00240-11","account":"國內旅費","stage":"實支","summary":"付薛慈雯代墊5/22.5/29至大林浦教會辦理課程所需旅費-職場","req_amt":340,"acct_status":"實支","ver_date":"2026-06-02","ver_amt":340,"vou_date":"2026-06-10","vou_no":"3166"},{"id":"EXP-247","req_date":"2026-06-12","person":"薛慈雯","div":"職場","cert_no":"00237-33","account":"一般事務費","stage":"實支","summary":"付浩色創意設計工作室-印製115年大林蒲計畫課程文宣所需費用-職場","req_amt":11750,"acct_status":"實支","ver_date":"2026-06-22","ver_amt":11750,"vou_date":"2026-07-01","vou_no":"3524"},{"id":"EXP-248","req_date":"2026-06-15","person":"薛慈雯","div":"職場","cert_no":"00231-8","account":"按日按件計資酬金","stage":"實支","summary":"付薛慈雯代墊-6/12辦理115年大林蒲計畫雄健康補給站課程所需講師鐘點費用-職場","req_amt":2000,"acct_status":"實支","ver_date":"2026-06-15","ver_amt":2000,"vou_date":"2026-07-06","vou_no":"3688"},{"id":"EXP-249","req_date":"2026-06-22","person":"薛慈雯","div":"職場","cert_no":"00237-36","account":"一般事務費","stage":"實支","summary":"付薛慈雯代墊-辦理115年大林蒲計畫雄健康補給站課程所需材料費用-職場","req_amt":3000,"acct_status":"實支","ver_date":"2026-08-03","ver_amt":3000,"vou_date":"2026-08-17","vou_no":"4788"},{"id":"EXP-250","req_date":"2026-06-22","person":"薛慈雯","div":"職場","cert_no":"-","account":"一般事務費","stage":"請購","summary":"【0626豪雨假沒上課】辦理115年大林蒲計畫雄健康補給站課程所需材料費用-職場","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-251","req_date":"2026-06-30","person":"薛慈雯","div":"職場","cert_no":"00240-15","account":"國內旅費","stage":"實支","summary":"付薛慈雯代墊6/12至大林浦教會辦理課程所需旅費-職場","req_amt":170,"acct_status":"實支","ver_date":"2026-06-30","ver_amt":170,"vou_date":"2026-07-13","vou_no":"3855"},{"id":"EXP-252","req_date":"2026-07-06","person":"薛慈雯","div":"職場","cert_no":"00237-39","account":"一般事務費","stage":"實支","summary":"付薛慈雯代墊-辦理115年大林蒲計畫雄健康補給站課程所需材料費用-職場","req_amt":2925,"acct_status":"實支","ver_date":"2026-08-19","ver_amt":2925,"vou_date":"2026-09-01","vou_no":"5055"},{"id":"EXP-253","req_date":"2026-08-03","person":"薛慈雯","div":"職場","cert_no":"00240-17","account":"國內旅費","stage":"實支","summary":"付薛慈雯代墊7/3.7/24.7/31至大林浦教會辦理課程所需旅費-職場","req_amt":510,"acct_status":"實支","ver_date":"2026-08-03","ver_amt":510,"vou_date":"2026-08-17","vou_no":"4788"},{"id":"EXP-254","req_date":"2026-08-03","person":"薛慈雯","div":"職場","cert_no":"00237-43","account":"一般事務費","stage":"實支","summary":"付薛慈雯代墊-辦理115年大林蒲計畫雄健康補給站課程所需茶水點心費用-職場","req_amt":1310,"acct_status":"實支","ver_date":"2026-08-19","ver_amt":1310,"vou_date":"2026-09-03","vou_no":"5200"},{"id":"EXP-255","req_date":"2026-08-03","person":"薛慈雯","div":"職場","cert_no":"00231-9","account":"按日按件計資酬金","stage":"實支","summary":"付薛慈雯代墊-7/3.7/24.7/31辦理115年大林蒲計畫雄健康補給站課程所需講師鐘點費用-職場","req_amt":8000,"acct_status":"實支","ver_date":"2026-08-03","ver_amt":8000,"vou_date":"2026-08-17","vou_no":"4788"},{"id":"EXP-256","req_date":"2026-08-11","person":"薛慈雯","div":"職場","cert_no":"00231-10","account":"按日按件計資酬金","stage":"實支","summary":"付薛慈雯代墊-8/7辦理115年大林蒲計畫雄健康補給站課程所需講師鐘點費用-職場","req_amt":2000,"acct_status":"實支","ver_date":"2026-08-07","ver_amt":2000,"vou_date":"2026-08-21","vou_no":"4877"},{"id":"EXP-257","req_date":"2026-08-19","person":"薛慈雯","div":"職場","cert_no":"00240-19","account":"國內旅費","stage":"實支","summary":"付薛慈雯代墊8/7.8/14至大林浦教會辦理課程所需旅費-職場","req_amt":340,"acct_status":"實支","ver_date":"2026-08-19","ver_amt":340,"vou_date":"2026-09-01","vou_no":"5055"},{"id":"EXP-258","req_date":"2026-08-19","person":"薛慈雯","div":"職場","cert_no":"00231-11","account":"按日按件計資酬金","stage":"實支","summary":"付薛慈雯代墊-8/14辦理115年大林蒲計畫雄健康補給站課程所需講師鐘點費用-職場","req_amt":2000,"acct_status":"實支","ver_date":"2026-08-19","ver_amt":2000,"vou_date":"2026-09-01","vou_no":"5055"},{"id":"EXP-259","req_date":"2026-08-21","person":"薛慈雯","div":"職場","cert_no":"00237-46","account":"一般事務費","stage":"實支","summary":"付薛慈雯代墊-辦理115年大林蒲計畫雄健康補給站課程所需點心費用-職場","req_amt":220,"acct_status":"實支","ver_date":"2026-08-28","ver_amt":220,"vou_date":"2026-09-03","vou_no":"5200"},{"id":"EXP-260","req_date":"2026-08-21","person":"薛慈雯","div":"職場","cert_no":"00237-47","account":"一般事務費","stage":"實支","summary":"付薛慈雯代墊辦理115年大林蒲計畫雄健康補給站課程所需材料費用-職場","req_amt":2597,"acct_status":"實支","ver_date":"2026-09-07","ver_amt":2597,"vou_date":"2026-09-15","vou_no":"5522"},{"id":"EXP-261","req_date":"2026-09-07","person":"薛慈雯","div":"職場","cert_no":"00231-12","account":"按日按件計資酬金","stage":"實支","summary":"付薛慈雯代墊-9/4辦理115年大林蒲計畫雄健康補給站課程所需講師鐘點費用-職場","req_amt":2000,"acct_status":"實支","ver_date":"2026-09-07","ver_amt":2000,"vou_date":"2026-09-18","vou_no":"5644"},{"id":"EXP-262","req_date":"2026-09-14","person":"薛慈雯","div":"職場","cert_no":"00231-13","account":"按日按件計資酬金","stage":"實支","summary":"付薛慈雯代墊-9/11辦理115年大林蒲計畫雄健康補給站課程所需講師鐘點費用-職場","req_amt":2000,"acct_status":"實支","ver_date":"2026-09-14","ver_amt":2000,"vou_date":"2026-09-18","vou_no":"5644"},{"id":"EXP-263","req_date":"2026-09-22","person":"薛慈雯","div":"職場","cert_no":"00240-24","account":"國內旅費","stage":"實支","summary":"付薛慈雯代墊9/4.9/11至大林浦教會辦理課程所需旅費-職場","req_amt":340,"acct_status":"實支","ver_date":"2026-09-22","ver_amt":340,"vou_date":"2026-10-01","vou_no":"5965"},{"id":"EXP-264","req_date":"2026-03-03","person":"陳冠廷","div":"癌症","cert_no":"00225-4","account":"資訊服務費","stage":"請購","summary":"115年度癌症健康篩檢便利網網站維護所需費用-本預算癌症(分2期)","req_amt":74250,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-265","req_date":"2026-07-23","person":"陳冠廷","div":"癌症","cert_no":"00225-14","account":"資訊服務費","stage":"實支","summary":"付力噸科技實業有限公司-115年度癌症健康篩檢便利網網站維護(第1期)所需費用-本預算癌症","req_amt":74250,"acct_status":"實支","ver_date":"2026-07-23","ver_amt":74250,"vou_date":"2026-07-27","vou_no":"4255"},{"id":"EXP-266","req_date":"","person":"","div":"癌症","cert_no":"","account":"資訊服務費","stage":"請購","summary":"","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-267","req_date":"2026-03-04","person":"秘書室","div":"健促","cert_no":"01254-2","account":"按日按件計資酬金","stage":"實支","summary":"分攤本局115年1月二代健保補充保費-本預算健促","req_amt":1240,"acct_status":"實支","ver_date":"2026-03-04","ver_amt":1240,"vou_date":"2026-03-09","vou_no":"0979"},{"id":"EXP-268","req_date":"2026-05-07","person":"秘書室","div":"癌症","cert_no":"01254-3","account":"按日按件計資酬金","stage":"實支","summary":"分攤本局115年3月二代健保補充保費-本預算癌症","req_amt":528,"acct_status":"實支","ver_date":"2026-05-07","ver_amt":528,"vou_date":"2026-05-11","vou_no":"2431"},{"id":"EXP-269","req_date":"2026-05-27","person":"秘書室","div":"癌症","cert_no":"01254-4","account":"按日按件計資酬金","stage":"實支","summary":"分攤本局115年4月二代健保補充保費-本預算癌症","req_amt":354,"acct_status":"實支","ver_date":"2026-05-27","ver_amt":354,"vou_date":"2026-06-01","vou_no":"2877"},{"id":"EXP-270","req_date":"2026-07-06","person":"秘書室","div":"婦幼","cert_no":"01254-7","account":"按日按件計資酬金","stage":"實支","summary":"分攤本局115年5月二代健保補充保費-本預算婦幼","req_amt":503,"acct_status":"實支","ver_date":"2026-07-06","ver_amt":503,"vou_date":"2026-07-08","vou_no":"3774"},{"id":"EXP-271","req_date":"2026-08-07","person":"秘書室","div":"婦幼","cert_no":"01254-9","account":"按日按件計資酬金","stage":"實支","summary":"付本局115年6月二代健保補充保費-本預算婦幼","req_amt":231,"acct_status":"實支","ver_date":"2026-08-07","ver_amt":231,"vou_date":"2026-08-11","vou_no":"4664"},{"id":"EXP-272","req_date":"2026-09-29","person":"秘書室","div":"婦幼","cert_no":"01254-10","account":"按日按件計資酬金","stage":"實支","summary":"付本局115年8月二代健保補充保費-本預算婦幼","req_amt":644,"acct_status":"實支","ver_date":"2026-09-29","ver_amt":644,"vou_date":"2026-10-05","vou_no":"6024"},{"id":"EXP-273","req_date":"2026-11-06","person":"秘書室","div":"職場","cert_no":"01254-13","account":"按日按件計資酬金","stage":"實支","summary":"付本局115年9月二代健保補充保費-本預算職場","req_amt":145,"acct_status":"實支","ver_date":"2026-11-06","ver_amt":145,"vou_date":"2026-11-11","vou_no":"6945"},{"id":"EXP-274","req_date":"2026-03-04","person":"杜翊寧","div":"癌症","cert_no":"00544","account":"一般事務費(口腔)","stage":"請購","summary":"辦理「115年衛生所外牆癌症暨檳榔防制宣導經費」所需費用-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-275","req_date":"2026-03-19","person":"杜翊寧","div":"癌症","cert_no":"00544-7","account":"一般事務費(口腔)","stage":"預付","summary":"預付大社等7所辦理「115年衛生所外牆癌症暨檳榔防制宣導經費」所需費用-本預算口腔","req_amt":237660,"acct_status":"轉正","ver_date":"2026-03-19","ver_amt":237660,"vou_date":"2026-03-24","vou_no":"1356"},{"id":"EXP-276","req_date":"2026-01-28","person":"蕭榆穎","div":"癌症","cert_no":"00237-10","account":"一般事務費","stage":"實支","summary":"付廖靜珠代墊-社區跑馬燈設備損害維修所需費用-本預算癌症","req_amt":8400,"acct_status":"實支","ver_date":"2026-03-05","ver_amt":8400,"vou_date":"2026-03-13","vou_no":"1100"},{"id":"EXP-277","req_date":"2026-03-20","person":"蕭榆穎","div":"癌症","cert_no":"00237-30","account":"一般事務費","stage":"實支","summary":"付大同影印印刷社-印刷癌篩單張(A4)所需費用-本預算癌症(改00433-150衛保支應)","req_amt":0,"acct_status":"實支","ver_date":"2026-05-26","ver_amt":0,"vou_date":"2026-06-05","vou_no":"3088"},{"id":"EXP-278","req_date":"2026-03-20","person":"林雅蘋","div":"健促","cert_no":"00237-17","account":"一般事務費","stage":"實支","summary":"付大同影印印刷社-印製「推動國民健康場域應用後續營運計畫(112-115年)-115年後續擴充」合約書所需費用-本預算健促","req_amt":115,"acct_status":"實支","ver_date":"2026-03-31","ver_amt":115,"vou_date":"2026-04-09","vou_no":"115"},{"id":"EXP-279","req_date":"2026-03-27","person":"蕭榆穎","div":"癌症","cert_no":"00225-5","account":"資訊服務費","stage":"預付","summary":"【完成】辦理健管科業務所需採購SurveyCake Enterprise軟體服務企業版所需費用-本預算癌症","req_amt":0,"acct_status":"預付","ver_date":"2026-04-07","ver_amt":0,"vou_date":"2026-04-13","vou_no":"1736"},{"id":"EXP-280","req_date":"2026-05-19","person":"蕭榆穎","div":"癌症","cert_no":"沖4/13 #01736","account":"資訊服務費","stage":"轉正","summary":"付新芽網路股份有限公司-辦理健管科業務所需採購SurveyCake Enterprise軟體服務企業版所需費用-本預算癌症","req_amt":131250,"acct_status":"轉正","ver_date":"2026-05-19","ver_amt":131250,"vou_date":"2026-05-29","vou_no":"0874"},{"id":"EXP-281","req_date":"2026-04-01","person":"杜翊寧","div":"癌症","cert_no":"-","account":"按日按件計資酬金(口腔)","stage":"請購","summary":"【完成】訪問口腔癌病友有關嚼檳行為等面向資料所需費用-本預算口腔(改08660-03受託0646支應)","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-282","req_date":"2026-04-15","person":"杜翊寧","div":"癌症","cert_no":"00541-1","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-訪問口腔癌病友有關嚼檳行為等面向資料所需費用-本預算口腔","req_amt":0,"acct_status":"實支","ver_date":"2026-04-15","ver_amt":0,"vou_date":"2026-04-22","vou_no":"1993"},{"id":"EXP-283","req_date":"2026-04-28","person":"杜翊寧","div":"癌症","cert_no":"00541-2","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-訪問口腔癌病友有關嚼檳行為等面向資料所需費用-本預算口腔","req_amt":0,"acct_status":"實支","ver_date":"2026-04-28","ver_amt":0,"vou_date":"2026-05-06","vou_no":"2277"},{"id":"EXP-284","req_date":"2026-05-19","person":"杜翊寧","div":"癌症","cert_no":"00541-3","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-訪問口腔癌病友有關嚼檳行為等面向資料所需費用-本預算口腔","req_amt":0,"acct_status":"實支","ver_date":"2026-05-19","ver_amt":0,"vou_date":"2026-05-25","vou_no":"2777"},{"id":"EXP-285","req_date":"2026-04-01","person":"人事室","div":"健促","cert_no":"00237-18","account":"一般事務費","stage":"實支","summary":"付林秀虹代墊-提供「港都BMI減重爭霸戰」個人達標獎勵所需商品禮券費用-本預算健促","req_amt":1200,"acct_status":"實支","ver_date":"2026-09-14","ver_amt":1200,"vou_date":"2026-09-18","vou_no":"5644"},{"id":"EXP-286","req_date":"2026-03-24","person":"杜翊寧","div":"癌症","cert_no":"02377","account":"一般事務費(口腔)","stage":"請購","summary":"預借-辦理「115年口腔癌防治精進計畫」所需費用-本預算口腔(14萬-一般+36萬-獎補助)","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-287","req_date":"2026-04-08","person":"杜翊寧","div":"癌症","cert_no":"02377-1","account":"一般事務費(口腔)","stage":"實支","summary":"付雷科斯國際有限公司-製作「無檳人生青春加分」宣導圓扇所需費用-受託(改受託0646支應)","req_amt":0,"acct_status":"預付","ver_date":"2026-04-08","ver_amt":0,"vou_date":"2026-04-15","vou_no":"1804"},{"id":"EXP-288","req_date":"2026-04-09","person":"杜翊寧","div":"癌症","cert_no":"00544-8","account":"一般事務費(口腔)","stage":"實支","summary":"付廖靜珠代墊-辦理「2026口腔癌國際研討會社區觀摩行程」所需誤餐茶水費用-本預算口腔","req_amt":11330,"acct_status":"實支","ver_date":"2026-05-29","ver_amt":11330,"vou_date":"2026-06-03","vou_no":"2986"},{"id":"EXP-289","req_date":"2026-04-10","person":"李季紋","div":"健促","cert_no":"00241","account":"短程車資","stage":"請購","summary":"辦理「115年ICOPE實地輔導訪查」所需短程車資-本預算健促","req_amt":12805,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-290","req_date":"2026-09-07","person":"吳宛璇","div":"健促","cert_no":"00241-11","account":"短程車資","stage":"實支","summary":"付吳宛璇代墊-辦理「115年ICOPE實地輔導訪查」所需短程車資-本預算健促","req_amt":1855,"acct_status":"實支","ver_date":"2026-09-07","ver_amt":1855,"vou_date":"2026-09-15","vou_no":"5522"},{"id":"EXP-291","req_date":"2026-10-01","person":"林雅蘋","div":"健促","cert_no":"00241-16","account":"短程車資","stage":"實支","summary":"付林雅蘋代墊-9月24日辦理「115年ICOPE實地輔導訪查」所需短程車資-本預算健促","req_amt":940,"acct_status":"實支","ver_date":"2026-10-01","ver_amt":940,"vou_date":"2026-10-08","vou_no":"6177"},{"id":"EXP-292","req_date":"2026-04-17","person":"杜翊寧","div":"癌症","cert_no":"","account":"國內旅費(口腔)","stage":"請購","summary":"【完成，減簽386元】5/28至台南參加「推動營造業職場檳榔防制與口腔癌防治支持環境」工作坊所需費用-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-293","req_date":"2026-05-29","person":"杜翊寧","div":"癌症","cert_no":"00545-1","account":"國內旅費(口腔)","stage":"實支","summary":"付杜翊寧代墊-至台南參加「推動營造業職場檳榔防制與口腔癌防治支持環境」工作坊所需費用-本預算口腔","req_amt":386,"acct_status":"實支","ver_date":"2026-05-29","ver_amt":386,"vou_date":"2026-06-12","vou_no":"3222"},{"id":"EXP-294","req_date":"2026-04-17","person":"陳冠廷","div":"癌症","cert_no":"00225-12","account":"資訊服務費","stage":"實支","summary":"付華經科技股份有限公司-辦理「雄GO健康篩檢管理系統」所需雲端伺服器租用費-本預算癌症","req_amt":70548,"acct_status":"實支","ver_date":"2026-09-10","ver_amt":70548,"vou_date":"2026-09-17","vou_no":"5573"},{"id":"EXP-295","req_date":"2026-04-22","person":"人事室","div":"職場","cert_no":"00234-6","account":"物品","stage":"實支","summary":"付慶文堂刻印店-購置「李柔璇衛生稽查員」職名章所需費用-本預算職場","req_amt":190,"acct_status":"實支","ver_date":"2026-04-28","ver_amt":190,"vou_date":"2026-05-06","vou_no":"2277"},{"id":"EXP-296","req_date":"2026-04-28","person":"李孟純","div":"婦幼","cert_no":"00234-7","account":"物品","stage":"實支","summary":"付宏來行-辦理產後機構開業.變更等事項所需購置紅外線測距儀費用-本預算婦幼","req_amt":950,"acct_status":"實支","ver_date":"2026-05-21","ver_amt":950,"vou_date":"2026-06-01","vou_no":"2866"},{"id":"EXP-297","req_date":"2026-04-30","person":"謝梅珍","div":"健促","cert_no":"","account":"一般事務費","stage":"實支","summary":"第11534520100號-由「業務費/一般事務費」流用至「獎補助費/其他補助及捐助」。 辦理115年本市優良護理人員獎勵所需經費268,000元-本預算健促 1150519承辦人通知，減少支出14,000元","req_amt":0,"acct_status":"未核銷","ver_date":"2026-04-30","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-298","req_date":"2026-05-05","person":"杜翊寧","div":"癌症","cert_no":"00544-10","account":"一般事務費(口腔)","stage":"預付","summary":"預付梓官等12所辦辦理「115年衛生所外牆癌症暨檳榔防制宣導經費」(第2梯)所需費用-本預算口腔","req_amt":260578,"acct_status":"轉正","ver_date":"2026-05-13","ver_amt":265255,"vou_date":"2026-05-21","vou_no":"2709"},{"id":"EXP-299","req_date":"2026-08-12","person":"杜翊寧","div":"癌症","cert_no":"沖5/21 #2709","account":"一般事務費(口腔)","stage":"預付","summary":"旗山所繳回辦理「115年衛生所外牆癌症暨檳榔防制宣導經費」所需費用-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-300","req_date":"2026-09-23","person":"杜翊寧","div":"癌症","cert_no":"沖5/21 #2709","account":"一般事務費(口腔)","stage":"預付","summary":"三民二所繳回辦理「115年衛生所外牆癌症暨檳榔防制宣導經費」所需費用-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-301","req_date":"2026-10-30","person":"杜翊寧","div":"癌症","cert_no":"沖5/21 #2709","account":"一般事務費(口腔)","stage":"預付","summary":"大樹所繳回(計4,677元)辦理「115年衛生所外牆癌症暨檳榔防制宣導經費」所需費用-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-302","req_date":"2026-06-04","person":"吳宜樺","div":"婦幼","cert_no":"00541-4","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付蔡昏桂代墊-辦理兒童牙齒塗氟社區巡迴服務品質抽查訪視作業所需專家出席費-本預算口腔","req_amt":0,"acct_status":"實支","ver_date":"2026-08-26","ver_amt":17500,"vou_date":"2026-09-07","vou_no":"5301"},{"id":"EXP-303","req_date":"2026-05-15","person":"黃湞筠","div":"癌症","cert_no":"00544","account":"一般事務費(口腔)","stage":"請購","summary":"【完成，減簽36,714元】辦理「115年度大腸癌、子宮頸癌、乳癌、口腔癌篩檢院所獎勵計畫」所需費用(本案共979,248元,與衛保癌症平均分攤)-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-304","req_date":"2026-10-05","person":"黃湞筠","div":"癌症","cert_no":"00544-9","account":"一般事務費(口腔)","stage":"實支","summary":"付統一超商股份有限公司-辦理「115年度大腸癌、子宮頸癌、乳癌、口腔癌篩檢院所獎勵計畫」所需費用-本預算口腔","req_amt":452910,"acct_status":"實支","ver_date":"2026-11-10","ver_amt":452910,"vou_date":"2026-11-20","vou_no":"7185"},{"id":"EXP-305","req_date":"2026-05-15","person":"曾堉桁","div":"婦幼","cert_no":"230-4按日 237-26一般","account":"按日按件計資酬金","stage":"請購","summary":"【6/8減簽2,795元】 5/29辦理本市「早產兒救治獎勵計畫(草案)」研商會議所需費用-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-306","req_date":"2026-05-15","person":"曾堉桁","div":"婦幼","cert_no":"230-4按日 237-26一般","account":"一般事務費","stage":"請購","summary":"【6/8減簽2,795元】 5/29辦理本市「早產兒救治獎勵計畫(草案)」研商會議所需費用-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-307","req_date":"2026-06-08","person":"曾堉桁","div":"婦幼","cert_no":"00230-4","account":"按日按件計資酬金","stage":"實支","summary":"付蔡昏桂代墊王曉萍等3人-本市「早產兒救治獎勵計畫(草案)」研商會議所需專家出席費-本預算婦幼","req_amt":7500,"acct_status":"實支","ver_date":"2026-06-08","ver_amt":7500,"vou_date":"2026-06-12","vou_no":"3222"},{"id":"EXP-308","req_date":"2026-06-08","person":"曾堉桁","div":"婦幼","cert_no":"00237-26","account":"一般事務費","stage":"實支","summary":"付蔡昏桂代墊-辦理本市「早產兒救治獎勵計畫(草案)」研商會議所需茶水費-本預算婦幼","req_amt":405,"acct_status":"實支","ver_date":"2026-06-08","ver_amt":405,"vou_date":"2026-06-12","vou_no":"3222"},{"id":"EXP-309","req_date":"2026-05-22","person":"人事室","div":"婦幼","cert_no":"00237-28","account":"一般事務費","stage":"實支","summary":"支付本科林芬如所需之退休人員紀念禮品費用-本預算婦幼","req_amt":2000,"acct_status":"實支","ver_date":"2026-07-16","ver_amt":2000,"vou_date":"2026-07-16","vou_no":"3977"},{"id":"EXP-310","req_date":"2026-04-01","person":"蔡昏桂","div":"婦幼","cert_no":"00230按日 00237一般 00240旅費","account":"按日按件計資酬金","stage":"請購","summary":"【5/26減簽3,021元】 5/14辦理「高雄市學童視覺內聚不足普篩及視覺訓練介入研究計畫」勞務採購案評選會議所需費用-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-311","req_date":"2026-04-01","person":"蔡昏桂","div":"婦幼","cert_no":"00230按日 00237一般 00240旅費","account":"一般事務費","stage":"請購","summary":"【5/26減簽3,021元】 5/14辦理「高雄市學童視覺內聚不足普篩及視覺訓練介入研究計畫」勞務採購案評選會議所需費用-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-312","req_date":"2026-04-01","person":"蔡昏桂","div":"婦幼","cert_no":"00230按日 00237一般 00240旅費","account":"國內旅費","stage":"請購","summary":"【5/26減簽3,021元】 5/14辦理「高雄市學童視覺內聚不足普篩及視覺訓練介入研究計畫」勞務採購案評選會議所需費用-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-313","req_date":"2026-05-26","person":"蔡昏桂","div":"婦幼","cert_no":"00237-29","account":"一般事務費","stage":"實支","summary":"付蔡昏桂代墊代墊莊弘毅等4人-辦理「高雄市學童視覺內聚不足普篩及視覺訓練介入研究計畫」勞務採購案評選會議所需誤餐茶水費用-本預算婦幼","req_amt":2305,"acct_status":"實支","ver_date":"2026-06-01","ver_amt":2305,"vou_date":"2026-06-01","vou_no":"2866"},{"id":"EXP-314","req_date":"2026-05-26","person":"蔡昏桂","div":"婦幼","cert_no":"00230-05 00240-10","account":"按日按件計資酬金","stage":"實支","summary":"付蔡昏桂代墊黃群宸-辦理「高雄市學童視覺內聚不足普篩及視覺訓練介入研究計畫」勞務採購案評選會議所需專家出席費及交通費-本預算婦幼","req_amt":10000,"acct_status":"實支","ver_date":"2026-05-26","ver_amt":10000,"vou_date":"2026-06-01","vou_no":"2858"},{"id":"EXP-315","req_date":"2026-05-26","person":"蔡昏桂","div":"婦幼","cert_no":"00230-05 00240-10","account":"國內旅費","stage":"實支","summary":"付蔡昏桂代墊黃群宸-辦理「高雄市學童視覺內聚不足普篩及視覺訓練介入研究計畫」勞務採購案評選會議所需專家出席費及交通費-本預算婦幼","req_amt":3050,"acct_status":"實支","ver_date":"2026-05-26","ver_amt":3050,"vou_date":"2026-06-01","vou_no":"2858"},{"id":"EXP-316","req_date":"2026-06-03","person":"姜安憶","div":"健促","cert_no":"00237 01254","account":"按日按件計資酬金","stage":"請購","summary":"【0903減簽IRB的2萬元至俱樂部使用】 辦理高雄市長者對健康資料使用與分享之意願與偏好調查—『我的資料，我賦權』概念之社會接受度研究所需費用-本預算健促 【分攤：本預算＋衛保營造＋整合分項１】","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-317","req_date":"2026-06-03","person":"姜安憶","div":"健促","cert_no":"00237 01254","account":"一般事務費","stage":"請購","summary":"【0903減簽IRB的2萬元至俱樂部使用】 辦理高雄市長者對健康資料使用與分享之意願與偏好調查—『我的資料，我賦權』概念之社會接受度研究所需費用-本預算健促 【分攤：本預算＋衛保營造＋整合分項１】","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-318","req_date":"2026-11-04","person":"姜安憶","div":"健促","cert_no":"00237-57 01254-12","account":"按日按件計資酬金","stage":"實支","summary":"付吳瑞銨等10人-辦理『我的資料，我賦權』概念之社會接受度研究所需訪員協助費及匯費-本預算健促","req_amt":47850,"acct_status":"實支","ver_date":"2026-11-04","ver_amt":47850,"vou_date":"2026-11-18","vou_no":"7144"},{"id":"EXP-319","req_date":"2026-11-04","person":"姜安憶","div":"健促","cert_no":"00237-57 01254-12","account":"一般事務費","stage":"實支","summary":"付吳瑞銨等10人-辦理『我的資料，我賦權』概念之社會接受度研究所需訪員協助費及匯費-本預算健促","req_amt":100,"acct_status":"實支","ver_date":"2026-11-04","ver_amt":100,"vou_date":"2026-11-18","vou_no":"7144"},{"id":"EXP-320","req_date":"2026-11-06","person":"姜安憶","div":"健促","cert_no":"00237-56 01254-14","account":"按日按件計資酬金","stage":"實支","summary":"付曾黃香珍等9人-辦理『我的資料，我賦權』概念之社會接受度研究所需訪員協助費及匯費-本預算健促","req_amt":36000,"acct_status":"實支","ver_date":"2026-11-06","ver_amt":36000,"vou_date":"11/18","vou_no":"7144"},{"id":"EXP-321","req_date":"2026-11-06","person":"姜安憶","div":"健促","cert_no":"00237-56 01254-14","account":"一般事務費","stage":"實支","summary":"付曾黃香珍等9人-辦理『我的資料，我賦權』概念之社會接受度研究所需訪員協助費及匯費-本預算健促","req_amt":90,"acct_status":"實支","ver_date":"2026-11-06","ver_amt":90,"vou_date":"11/18","vou_no":"7144"},{"id":"EXP-322","req_date":"2026-11-12","person":"姜安憶","div":"健促","cert_no":"00237-58 01254-15","account":"按日按件計資酬金","stage":"實支","summary":"付吳淑真等4人-辦理『我的資料，我賦權』概念之社會接受度研究所需訪員協助費及匯費-本預算健促","req_amt":13350,"acct_status":"實支","ver_date":"2026-11-12","ver_amt":13350,"vou_date":"11/18","vou_no":"7144"},{"id":"EXP-323","req_date":"2026-11-12","person":"姜安憶","div":"健促","cert_no":"00237-58 01254-15","account":"一般事務費","stage":"實支","summary":"付吳淑真等4人-辦理『我的資料，我賦權』概念之社會接受度研究所需訪員協助費及匯費-本預算健促","req_amt":40,"acct_status":"實支","ver_date":"2026-11-12","ver_amt":40,"vou_date":"11/18","vou_no":"7144"},{"id":"EXP-324","req_date":"2026-11-25","person":"姜安憶","div":"健促","cert_no":"00237-61 01254-16","account":"按日按件計資酬金","stage":"實支","summary":"付潘思安等4人-辦理『我的資料，我賦權』概念之社會接受度研究所需訪員協助費及匯費-本預算健促","req_amt":8100,"acct_status":"實支","ver_date":"2026-11-25","ver_amt":8100,"vou_date":"","vou_no":""},{"id":"EXP-325","req_date":"2026-11-25","person":"姜安憶","div":"健促","cert_no":"00237-61 01254-16","account":"一般事務費","stage":"實支","summary":"付潘思安等4人-辦理『我的資料，我賦權』概念之社會接受度研究所需訪員協助費及匯費-本預算健促","req_amt":40,"acct_status":"實支","ver_date":"2026-11-25","ver_amt":40,"vou_date":"","vou_no":""},{"id":"EXP-326","req_date":"2026-05-27","person":"","div":"癌症","cert_no":"00536","account":"按日按件計資酬金(口腔)","stage":"請購","summary":"分攤本局115年X月二代健保補充保費-本預算口腔","req_amt":122,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-327","req_date":"2026-05-27","person":"秘書室","div":"癌症","cert_no":"00536-1","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"分攤本局115年4月二代健保補充保費-本預算口腔","req_amt":254,"acct_status":"實支","ver_date":"2026-05-27","ver_amt":254,"vou_date":"2026-06-01","vou_no":"2877"},{"id":"EXP-328","req_date":"2026-07-06","person":"秘書室","div":"癌症","cert_no":"00536-2","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"分攤本局115年5月二代健保補充保費-本預算口腔","req_amt":349,"acct_status":"實支","ver_date":"2026-07-06","ver_amt":349,"vou_date":"2026-07-08","vou_no":"3774"},{"id":"EXP-329","req_date":"2026-08-07","person":"秘書室","div":"癌症","cert_no":"00536-3","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付本局115年6月二代健保補充保費-本預算口腔","req_amt":141,"acct_status":"實支","ver_date":"2026-08-07","ver_amt":141,"vou_date":"2026-08-11","vou_no":"4664"},{"id":"EXP-330","req_date":"2026-09-03","person":"秘書室","div":"癌症","cert_no":"00536-4","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付本局115年7月二代健保補充保費-本預算口腔","req_amt":401,"acct_status":"實支","ver_date":"2026-09-03","ver_amt":401,"vou_date":"2026-09-09","vou_no":"5383"},{"id":"EXP-331","req_date":"2026-11-06","person":"秘書室","div":"癌症","cert_no":"00536-6","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付本局115年9月二代健保補充保費-本預算口腔","req_amt":733,"acct_status":"實支","ver_date":"2026-11-06","ver_amt":733,"vou_date":"2026-11-11","vou_no":"6945"},{"id":"EXP-332","req_date":"2026-05-13","person":"曾衣柔(長照)","div":"婦幼","cert_no":"00544-12","account":"一般事務費(口腔)","stage":"實支","summary":"付凱能醫療器材有限公司-辦理推動住宿事機構口腔照護輔導業務所需購置衛教品費用-本預算口腔","req_amt":1375,"acct_status":"實支","ver_date":"2026-06-15","ver_amt":1375,"vou_date":"2026-06-12","vou_no":"3223"},{"id":"EXP-333","req_date":"2026-05-13","person":"曾衣柔(長照)","div":"婦幼","cert_no":"00544-13","account":"一般事務費(口腔)","stage":"實支","summary":"付治齒靈有限公司-辦理推動住宿事機構口腔照護輔導業務所需購置衛教品費用-本預算口腔","req_amt":3750,"acct_status":"實支","ver_date":"2026-06-15","ver_amt":3750,"vou_date":"2026-06-12","vou_no":"3223"},{"id":"EXP-334","req_date":"2026-06-03","person":"杜翊寧","div":"癌症","cert_no":"00539-5","account":"其他業務租金(口腔)","stage":"實支","summary":"付廖靜珠代墊-辦理「非牙科非耳鼻喉科專科醫師口腔黏膜教育訓練」所需場地租金-本預算口腔","req_amt":900,"acct_status":"實支","ver_date":"2026-07-28","ver_amt":900,"vou_date":"2026-08-03","vou_no":"4408"},{"id":"EXP-335","req_date":"2026-06-03","person":"吳佳芬","div":"職場","cert_no":"01254-5","account":"按日按件計資酬金","stage":"實支","summary":"付吳佳芬代墊-與林瑞珠教授合作辦理「健康數據服務產業之ELSI治理落實」研究計畫所需研究倫理審查服務費-本預算職場","req_amt":14000,"acct_status":"實支","ver_date":"2026-07-21","ver_amt":14000,"vou_date":"2026-07-24","vou_no":"4236"},{"id":"EXP-336","req_date":"2026-06-10","person":"杜翊寧","div":"癌症","cert_no":"00544-11","account":"一般事務費(口腔)","stage":"實支","summary":"付大同影印印刷社-印刷口腔癌暨檳榔危害防制宣導單張及海報(A4+A1+A2)所需費用-本預算癌症 (改08660-03受託0646支應)","req_amt":0,"acct_status":"實支","ver_date":"2026-06-24","ver_amt":0,"vou_date":"2026-07-01","vou_no":"3541"},{"id":"EXP-337","req_date":"2026-06-10","person":"蔡昏桂","div":"婦幼","cert_no":"00240-13","account":"國內旅費","stage":"實支","summary":"付張坤銘-5/28接送同仁至台南參加牙齒保健設備捐贈儀式所需旅費-本預算婦幼","req_amt":180,"acct_status":"實支","ver_date":"2026-06-10","ver_amt":180,"vou_date":"2026-07-23","vou_no":"4221"},{"id":"EXP-338","req_date":"2026-06-11","person":"人事室","div":"婦幼","cert_no":"00234-8","account":"物品","stage":"實支","summary":"付慶文堂刻印店-購置「代理股長/技士 蔡昏桂」職名章所需費用-本預算婦幼","req_amt":380,"acct_status":"實支","ver_date":"2026-06-17","ver_amt":380,"vou_date":"2026-07-01","vou_no":"3466"},{"id":"EXP-339","req_date":"2026-06-16","person":"陳薇絨","div":"婦幼","cert_no":"00237-34","account":"一般事務費","stage":"實支","summary":"付謝佳珍代墊-辦理「新住民發展基金114年度補助案件評核作業」所需茶水費用-本預算婦幼","req_amt":1080,"acct_status":"實支","ver_date":"2026-08-13","ver_amt":1080,"vou_date":"2026-08-21","vou_no":"4877"},{"id":"EXP-340","req_date":"2026-06-16","person":"謝佳珍","div":"婦幼","cert_no":"00237-35","account":"一般事務費","stage":"實支","summary":"付謝佳珍代墊-辦理本局月經貧窮關懷計畫所需生理用品-本預算婦幼","req_amt":5778,"acct_status":"實支","ver_date":"2026-06-30","ver_amt":5778,"vou_date":"2026-07-06","vou_no":"3688"},{"id":"EXP-341","req_date":"2026-06-18","person":"吳譽茱","div":"職場","cert_no":"00234-9","account":"物品","stage":"實支","summary":"付捷固網路系統股份有限公司-辦理健管科業務所需購置話機費用-本預算職場","req_amt":1208,"acct_status":"實支","ver_date":"2026-06-29","ver_amt":1208,"vou_date":"2026-07-07","vou_no":"3700"},{"id":"EXP-342","req_date":"2026-06-23","person":"謝佳珍","div":"婦幼","cert_no":"00230按日 00237一般 00240旅費","account":"按日按件計資酬金","stage":"請購","summary":"【完成，減簽20,580元】 辦理「高雄市周產期共同照護產前母體轉診計畫」勞務採購案評選會議所需費用-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-343","req_date":"2026-06-23","person":"謝佳珍","div":"婦幼","cert_no":"00230按日 00237一般 00240旅費","account":"一般事務費","stage":"請購","summary":"【完成，減簽20,580元】 辦理「高雄市周產期共同照護產前母體轉診計畫」勞務採購案評選會議所需費用-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-344","req_date":"2026-06-23","person":"謝佳珍","div":"婦幼","cert_no":"00230按日 00237一般 00240旅費","account":"國內旅費","stage":"請購","summary":"【完成，減簽20,580元】 辦理「高雄市周產期共同照護產前母體轉診計畫」勞務採購案評選會議所需費用-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-345","req_date":"2026-08-19","person":"謝佳珍","div":"婦幼","cert_no":"00237-38","account":"一般事務費","stage":"實支","summary":"付謝佳珍代墊-8/19辦理「高雄市周產期共同照護產前母體轉診計畫」勞務採購案評選會議所需茶水費用-本預算婦幼","req_amt":1620,"acct_status":"實支","ver_date":"2026-08-26","ver_amt":1620,"vou_date":"2026-09-03","vou_no":"5200"},{"id":"EXP-346","req_date":"2026-08-19","person":"謝佳珍","div":"婦幼","cert_no":"00237-38","account":"國內旅費","stage":"實支","summary":"付謝佳珍代墊-8/19辦理「高雄市周產期共同照護產前母體轉診計畫」勞務採購案評選會議所需茶水費用-本預算婦幼","req_amt":0,"acct_status":"實支","ver_date":"2026-08-26","ver_amt":0,"vou_date":"2026-09-03","vou_no":"5200"},{"id":"EXP-347","req_date":"2026-08-19","person":"謝佳珍","div":"婦幼","cert_no":"00230-6","account":"按日按件計資酬金","stage":"實支","summary":"付謝佳珍代墊-8/19辦理「高雄市周產期共同照護產前母體轉診計畫」勞務採購案評選會議所需專家出席費-本預算婦幼","req_amt":5000,"acct_status":"實支","ver_date":"2026-08-19","ver_amt":5000,"vou_date":"2026-09-01","vou_no":"5055"},{"id":"EXP-348","req_date":"2026-08-19","person":"謝佳珍","div":"婦幼","cert_no":"00230-6","account":"國內旅費","stage":"實支","summary":"付謝佳珍代墊-8/19辦理「高雄市周產期共同照護產前母體轉診計畫」勞務採購案評選會議所需專家出席費-本預算婦幼","req_amt":0,"acct_status":"實支","ver_date":"2026-08-19","ver_amt":0,"vou_date":"2026-09-01","vou_no":"5055"},{"id":"EXP-349","req_date":"2026-06-24","person":"林麗芳","div":"職場","cert_no":"00234-10","account":"物品","stage":"實支","summary":"付百羽科技有限公司-辦理健管科業務所需購置鍵盤滑鼠組費用-本預算職場","req_amt":2700,"acct_status":"實支","ver_date":"2026-07-08","ver_amt":2700,"vou_date":"2026-07-16","vou_no":"3977"},{"id":"EXP-350","req_date":"2026-07-07","person":"蔡昏桂","div":"婦幼","cert_no":"00237-40","account":"一般事務費","stage":"請購","summary":"辦理學齡前兒童入園聽力篩檢異常宣導所需設計圖卡費用-本預算婦幼","req_amt":600,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-351","req_date":"2026-07-10","person":"杜翊寧","div":"癌症","cert_no":"00544-14","account":"一般事務費(口腔)","stage":"實支","summary":"付和紘有限公司-辦理口腔癌暨檳榔健康危害防治所需費用-本預算口腔","req_amt":2220,"acct_status":"實支","ver_date":"2026-07-16","ver_amt":2220,"vou_date":"2026-08-03","vou_no":"4399"},{"id":"EXP-352","req_date":"2026-07-16","person":"杜翊寧","div":"癌症","cert_no":"00544-15","account":"一般事務費(口腔)","stage":"實支","summary":"付廖靜珠代墊-辦理「115年衛生所癌症績效會議」所需專家委員茶水費用-本預算口腔","req_amt":105,"acct_status":"實支","ver_date":"2026-07-23","ver_amt":105,"vou_date":"2026-08-03","vou_no":"4408"},{"id":"EXP-353","req_date":"2026-07-16","person":"杜翊寧","div":"癌症","cert_no":"00544-16","account":"一般事務費(口腔)","stage":"實支","summary":"付紅蘋果環保專業潔品有限公司-提升民眾對口腔癌暨檳榔危害認知所需採購衛教品費用-本預算口腔(先改受託大林蒲0641支應,再轉受託口腔0646)","req_amt":0,"acct_status":"實支","ver_date":"2026-08-19","ver_amt":0,"vou_date":"2026-09-01","vou_no":"5042"},{"id":"EXP-354","req_date":"2026-07-17","person":"謝佳珍","div":"婦幼","cert_no":"00230按日 00237一般","account":"按日按件計資酬金","stage":"請購","summary":"【7/31減簽2,810元】辦理本局「產科預防早產獎勵計畫諮詢會議」所需費用-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-355","req_date":"2026-07-17","person":"謝佳珍","div":"婦幼","cert_no":"00230按日 00237一般","account":"一般事務費","stage":"請購","summary":"【7/31減簽2,810元】辦理本局「產科預防早產獎勵計畫諮詢會議」所需費用-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-356","req_date":"2026-07-31","person":"謝佳珍","div":"婦幼","cert_no":"00230-7","account":"按日按件計資酬金","stage":"實支","summary":"付謝佳珍代墊-7/29辦理本局「產科預防早產獎勵計畫諮詢會議」所需家出席費-本預算婦幼","req_amt":17500,"acct_status":"實支","ver_date":"2026-07-31","ver_amt":17500,"vou_date":"2026-08-10","vou_no":"4625"},{"id":"EXP-357","req_date":"2026-07-30","person":"謝佳珍","div":"婦幼","cert_no":"00237-41","account":"一般事務費","stage":"實支","summary":"付謝佳珍代墊-7/29辦理本局「產科預防早產獎勵計畫諮詢會議」所需茶水費-本預算婦幼","req_amt":590,"acct_status":"實支","ver_date":"2026-07-30","ver_amt":590,"vou_date":"2026-08-10","vou_no":"4633"},{"id":"EXP-358","req_date":"2026-07-21","person":"陳冠廷","div":"癌症","cert_no":"00225-13","account":"資訊服務費","stage":"請購","summary":"辦理「115年度雄GO健康篩檢管理系統」網站維護所需費用-本預算癌症","req_amt":148785,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-359","req_date":"2026-07-23","person":"杜翊寧","div":"癌症","cert_no":"00544-17","account":"一般事務費(口腔)","stage":"實支","summary":"付多澄國際有限公司-印製「拒檳宣導貼紙」所需費用-本預算口腔(改08660-01受託0646支應)","req_amt":0,"acct_status":"實支","ver_date":"2026-08-05","ver_amt":0,"vou_date":"2026-08-10","vou_no":"4631"},{"id":"EXP-360","req_date":"2026-07-27","person":"李玟翰(心衛)","div":"婦幼","cert_no":"00541按日 00544一般","account":"按日按件計資酬金(口腔)","stage":"請購","summary":"8/14辦理「精神照護機構人員口腔照護實地輔導訪查」所需費用-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-361","req_date":"2026-07-27","person":"李玟翰(心衛)","div":"婦幼","cert_no":"00541按日 00544一般","account":"一般事務費(口腔)","stage":"請購","summary":"8/14辦理「精神照護機構人員口腔照護實地輔導訪查」所需費用-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-362","req_date":"2026-08-19","person":"李玟翰(心衛)","div":"婦幼","cert_no":"00541-5","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付李玟翰代墊-8/14辦理「精神照護機構人員口腔照護實地輔導訪查」所需專家出席費-本預算口腔","req_amt":2500,"acct_status":"實支","ver_date":"2026-08-19","ver_amt":2500,"vou_date":"2026-09-01","vou_no":"5055"},{"id":"EXP-363","req_date":"2026-10-16","person":"李玟翰(心衛)","div":"婦幼","cert_no":"00544-31","account":"一般事務費(口腔)","stage":"請購","summary":"推廣「精神照護機構人員口腔預防保健服務」所需購置衛教品費用-本預算口腔","req_amt":32400,"acct_status":"實支","ver_date":"2026-10-29","ver_amt":32400,"vou_date":"2026-11-05","vou_no":"6792"},{"id":"EXP-364","req_date":"2026-10-29","person":"李玟翰(心衛)","div":"婦幼","cert_no":"00544-35","account":"一般事務費(口腔)","stage":"實支","summary":"付治齒靈有限公司-推廣「精神照護機構人員口腔預防保健服務」所需購置衛教品費用-本預算口腔","req_amt":15100,"acct_status":"實支","ver_date":"2026-11-10","ver_amt":15100,"vou_date":"2026-11-20","vou_no":"7214"},{"id":"EXP-365","req_date":"2026-07-29","person":"杜翊寧","div":"癌症","cert_no":"00542按日 00544一般 00545旅費","account":"按日按件計資酬金(口腔)","stage":"請購","summary":"辦理高「齒刻開始，健康無檳校園青少年檳榔危害防制計畫」所需費用共138,000元(按日76,000元+旅費20,000元+一般42,000元)-本預算口腔","req_amt":21000,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-366","req_date":"2026-07-29","person":"杜翊寧","div":"癌症","cert_no":"00542按日 00544一般 00545旅費","account":"一般事務費(口腔)","stage":"請購","summary":"辦理高「齒刻開始，健康無檳校園青少年檳榔危害防制計畫」所需費用共138,000元(按日76,000元+旅費20,000元+一般42,000元)-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-367","req_date":"2026-07-29","person":"杜翊寧","div":"癌症","cert_no":"00542按日 00544一般 00545旅費","account":"國內旅費(口腔)","stage":"請購","summary":"辦理高「齒刻開始，健康無檳校園青少年檳榔危害防制計畫」所需費用共138,000元(按日76,000元+旅費20,000元+一般42,000元)-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-368","req_date":"2026-09-02","person":"杜翊寧","div":"癌症","cert_no":"00542-11","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-辦理「齒刻開始，健康無檳校園青少年檳榔危害校園拒檳巡迴宣導」所需講師費-本預算口腔","req_amt":4000,"acct_status":"實支","ver_date":"2026-09-02","ver_amt":4000,"vou_date":"2026-09-15","vou_no":"5522"},{"id":"EXP-369","req_date":"2026-09-14","person":"杜翊寧","div":"癌症","cert_no":"00542-13","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-9/14辦理「齒刻開始，健康無檳校園青少年檳榔危害校園拒檳巡迴宣導」所需講師費-本預算口腔(先改受託大林蒲0641支應,再轉受託口腔0646，共10,000元)","req_amt":0,"acct_status":"實支","ver_date":"2026-09-14","ver_amt":0,"vou_date":"2026-10-01","vou_no":"5966"},{"id":"EXP-370","req_date":"2026-09-22","person":"杜翊寧","div":"癌症","cert_no":"00542-14","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-9/22辦理「齒刻開始，健康無檳校園青少年檳榔危害校園拒檳巡迴宣導」所需講師費-本預算口腔(先改受託大林蒲0641支應,再轉受託口腔0646，共10,000元)","req_amt":0,"acct_status":"實支","ver_date":"2026-09-22","ver_amt":0,"vou_date":"2026-10-01","vou_no":"5965"},{"id":"EXP-371","req_date":"2026-09-30","person":"杜翊寧","div":"癌症","cert_no":"00542-17","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-9/30辦理「齒刻開始，健康無檳校園青少年檳榔危害校園拒檳巡迴宣導」所需講師費-本預算口腔(先改受託大林蒲0641支應,再轉受託口腔0646，共10,000元)","req_amt":0,"acct_status":"實支","ver_date":"2026-09-30","ver_amt":0,"vou_date":"2026-10-08","vou_no":"6177"},{"id":"EXP-372","req_date":"2026-10-20","person":"杜翊寧","div":"癌症","cert_no":"00542-18","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-10/16辦理「齒刻開始，健康無檳校園青少年檳榔危害校園拒檳巡迴宣導」所需講師費-本預算口腔","req_amt":4000,"acct_status":"實支","ver_date":"2026-10-20","ver_amt":4000,"vou_date":"2026-11-03","vou_no":"6743"},{"id":"EXP-373","req_date":"2026-11-10","person":"杜翊寧","div":"癌症","cert_no":"00542-20","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-11/9辦理「齒刻開始，健康無檳校園青少年檳榔危害校園拒檳巡迴宣導」所需講師費-本預算口腔","req_amt":4000,"acct_status":"實支","ver_date":"2026-11-10","ver_amt":4000,"vou_date":"","vou_no":""},{"id":"EXP-374","req_date":"2026-11-12","person":"杜翊寧","div":"癌症","cert_no":"00542-21","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-10/22及11/11辦理「齒刻開始，健康無檳校園青少年檳榔危害校園拒檳巡迴宣導」所需講師費-本預算口腔","req_amt":4000,"acct_status":"實支","ver_date":"2026-11-12","ver_amt":4000,"vou_date":"","vou_no":""},{"id":"EXP-375","req_date":"2026-11-30","person":"杜翊寧","div":"癌症","cert_no":"00542-23","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-11/13.26.27辦理「齒刻開始，健康無檳校園青少年檳榔危害校園拒檳巡迴宣導」所需講師費-本預算口腔","req_amt":3000,"acct_status":"實支","ver_date":"2026-11-30","ver_amt":3000,"vou_date":"","vou_no":""},{"id":"EXP-376","req_date":"2026-12-02","person":"杜翊寧","div":"癌症","cert_no":"00542-24","account":"按日按件計資酬金(口腔)","stage":"實支","summary":"付廖靜珠代墊-12/2辦理「齒刻開始，健康無檳校園青少年檳榔危害校園拒檳巡迴宣導」所需講師費-本預算口腔","req_amt":4000,"acct_status":"實支","ver_date":"2026-12-02","ver_amt":4000,"vou_date":"","vou_no":""},{"id":"EXP-377","req_date":"","person":"杜翊寧","div":"癌症","cert_no":"","account":"未歸類科目","stage":"實支","summary":"","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-378","req_date":"2026-08-28","person":"杜翊寧","div":"癌症","cert_no":"00544-20","account":"一般事務費(口腔)","stage":"實支","summary":"付沐光影像工作室-拍攝及編制「青少年檳榔危害防制」影片所需費用-本預算口腔(先改受託大林蒲0641支應,再轉受託口腔0646)","req_amt":0,"acct_status":"實支","ver_date":"2026-09-29","ver_amt":0,"vou_date":"2026-10-05","vou_no":"6054"},{"id":"EXP-379","req_date":"2026-09-23","person":"杜翊寧","div":"癌症","cert_no":"00544-26","account":"一般事務費(口腔)","stage":"請購","summary":"付笑點工作室-製作「青少年檳榔危害防制」音樂及影片拍攝等所需費用-本預算口腔(先改受託大林蒲0641支應,再轉受託口腔0646)","req_amt":0,"acct_status":"實支","ver_date":"2026-11-24","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-380","req_date":"","person":"杜翊寧","div":"癌症","cert_no":"","account":"未歸類科目","stage":"請購","summary":"","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-381","req_date":"","person":"杜翊寧","div":"癌症","cert_no":"","account":"未歸類科目","stage":"請購","summary":"","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-382","req_date":"","person":"杜翊寧","div":"癌症","cert_no":"","account":"未歸類科目","stage":"請購","summary":"","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-383","req_date":"2026-08-03","person":"許婕禹","div":"癌症","cert_no":"00544-21","account":"一般事務費(口腔)","stage":"實支","summary":"付許婕禹代墊-8/4辦理「原民三區青少年檳榔防制會議」所需誤餐費-本預算口腔","req_amt":1200,"acct_status":"實支","ver_date":"2026-08-11","ver_amt":1200,"vou_date":"2026-08-17","vou_no":"4788"},{"id":"EXP-384","req_date":"2026-08-03","person":"人事室","div":"婦幼","cert_no":"00234-11","account":"物品","stage":"實支","summary":"付慶文堂刻印店-購置「股長 饒芸榛」職名章所需費用-本預算婦幼","req_amt":190,"acct_status":"實支","ver_date":"2026-08-06","ver_amt":190,"vou_date":"2026-08-17","vou_no":"4788"},{"id":"EXP-385","req_date":"2026-08-06","person":"杜翊寧","div":"癌症","cert_no":"00539-6","account":"其他業務租金(口腔)","stage":"實支","summary":"付星起製片有限公司-8/16辦理「健康數位新生活－兒童青少年親子家庭戶外休閒野餐活動」所需租借帳篷桌椅等費用-本預算口腔","req_amt":3150,"acct_status":"實支","ver_date":"2026-08-25","ver_amt":3150,"vou_date":"2026-09-03","vou_no":"5166"},{"id":"EXP-386","req_date":"2026-08-13","person":"林雍茺","div":"癌症","cert_no":"00237-44","account":"一般事務費","stage":"實支","summary":"付林雍茺代墊-7/3.7/31辦理「115年醫院督導考核」所需誤餐費用-本預算癌症","req_amt":3100,"acct_status":"實支","ver_date":"2026-08-13","ver_amt":3100,"vou_date":"2026-09-18","vou_no":"5644"},{"id":"EXP-387","req_date":"2026-08-13","person":"林雍茺","div":"癌症","cert_no":"00240-18","account":"國內旅費","stage":"實支","summary":"付張坤銘-8/10接送同仁至旗山區辦理「115年醫院督導考核」所需旅費-本預算癌症","req_amt":180,"acct_status":"實支","ver_date":"2026-08-13","ver_amt":180,"vou_date":"2026-10-22","vou_no":"6544"},{"id":"EXP-388","req_date":"2026-09-23","person":"林雍茺","div":"癌症","cert_no":"00240-26","account":"國內旅費","stage":"實支","summary":"付張坤銘-9/17接送同仁至旗山區辦理「115年醫院督導考核」所需旅費-本預算癌症","req_amt":180,"acct_status":"實支","ver_date":"2026-09-23","ver_amt":180,"vou_date":"2026-10-22","vou_no":"6544"},{"id":"EXP-389","req_date":"2026-08-14","person":"黃麗雀","div":"婦幼","cert_no":"00230按日 00237一般","account":"按日按件計資酬金","stage":"請購","summary":"【完成，減簽6,485元】辦理115年「兒童死因回溯諮詢會」所需經費共31,925元(按日22,500元+一般9,425元)-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-390","req_date":"2026-08-14","person":"黃麗雀","div":"婦幼","cert_no":"00230按日 00237一般","account":"一般事務費","stage":"請購","summary":"【完成，減簽6,485元】辦理115年「兒童死因回溯諮詢會」所需經費共31,925元(按日22,500元+一般9,425元)-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-391","req_date":"2026-10-22","person":"黃麗雀","div":"婦幼","cert_no":"00230-8","account":"按日按件計資酬金","stage":"實支","summary":"付黃麗雀代墊吳建儀等8人-10/20參加115年「兒童死因回溯諮詢會」所需專家出席費-本預算婦幼","req_amt":20000,"acct_status":"實支","ver_date":"2026-10-22","ver_amt":20000,"vou_date":"2026-11-10","vou_no":"6918"},{"id":"EXP-392","req_date":"2026-10-22","person":"黃麗雀","div":"婦幼","cert_no":"00237-45","account":"一般事務費","stage":"實支","summary":"付黃麗雀代墊-10/20辦理115年「兒童死因回溯諮詢會」所需誤餐費-本預算婦幼","req_amt":5000,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-393","req_date":"2026-10-22","person":"黃麗雀","div":"婦幼","cert_no":"00237-53","account":"一般事務費","stage":"實支","summary":"付旺展企業社-10/20辦理115年「兒童死因回溯諮詢會」所需茶水費用-本預算婦幼","req_amt":440,"acct_status":"實支","ver_date":"2026-10-22","ver_amt":440,"vou_date":"","vou_no":""},{"id":"EXP-394","req_date":"2026-09-09","person":"薛慈雯","div":"職場","cert_no":"00237-50","account":"一般事務費","stage":"實支","summary":"付昱嘉企業行-辦理「老健受檢民眾紙本同意書資料掃瞄與整理」所需費用-本預算職場","req_amt":6052,"acct_status":"實支","ver_date":"2026-09-21","ver_amt":6052,"vou_date":"2026-10-05","vou_no":"6033"},{"id":"EXP-395","req_date":"2026-09-10","person":"吳譽茱","div":"職場","cert_no":"00240-21","account":"國內旅費","stage":"請購","summary":"辦理115年營業衛生及稽查工作所需差旅費-本預算職場","req_amt":5020,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-396","req_date":"2026-09-14","person":"盧易佐","div":"職場","cert_no":"00240-23","account":"國內旅費","stage":"實支","summary":"付林宴煖-115年1月至7月辦理營業衛生稽查工作所需差旅費-本預算職場","req_amt":2228,"acct_status":"實支","ver_date":"2026-09-14","ver_amt":2228,"vou_date":"","vou_no":""},{"id":"EXP-397","req_date":"2026-10-01","person":"人事室","div":"職場","cert_no":"00234-12","account":"物品","stage":"實支","summary":"付慶文堂刻印店-購置「股長 李盈菁」職名章所需費用-本預算職場","req_amt":190,"acct_status":"實支","ver_date":"2026-10-08","ver_amt":190,"vou_date":"2026-10-14","vou_no":"6288"},{"id":"EXP-398","req_date":"2026-10-01","person":"杜翊寧","div":"癌症","cert_no":"00545-3","account":"國內旅費(口腔)","stage":"實支","summary":"付張坤銘-9/30接送同仁及牙醫師至杉林區辦理檳榔危害防制宣導-本預算口腔","req_amt":180,"acct_status":"實支","ver_date":"2026-10-01","ver_amt":180,"vou_date":"2026-10-22","vou_no":"6544"},{"id":"EXP-399","req_date":"2026-10-02","person":"杜翊寧","div":"癌症","cert_no":"00544-28","account":"一般事務費(口腔)","stage":"實支","summary":"付社團法人彰化縣喜樂小兒麻痺關懷協會附設愛加倍工場-印製國小及幼兒園學童「無檳人生・青春加分」聯絡簿拒檳警示貼紙所需費用-本預算口腔(先改受託大林蒲0641支應,再轉受託口腔0646)","req_amt":0,"acct_status":"實支","ver_date":"2026-11-06","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-400","req_date":"2026-10-02","person":"黃麗雀","div":"婦幼","cert_no":"","account":"國內旅費","stage":"請購","summary":"【無用到此項，減簽】10/24至台南參加「縣市推動兒童死因回溯分析經驗分享：之前與之後」專題討論所需費用-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-401","req_date":"2026-10-07","person":"劉紀嫻","div":"癌症","cert_no":"00237-51","account":"一般事務費","stage":"實支","summary":"付廖靜珠代墊-11/6辦理「不倒騎士 騎出生命」單車環台圓夢活動所需誤餐茶水費用-本預算癌症","req_amt":8350,"acct_status":"實支","ver_date":"2026-11-10","ver_amt":8350,"vou_date":"","vou_no":""},{"id":"EXP-402","req_date":"2026-10-14","person":"黃麗雀","div":"婦幼","cert_no":"","account":"一般事務費","stage":"請購","summary":"印製及寄送幼兒園學童「兒童生長發展宣導」聯絡簿貼紙所需費用-本預算婦幼(改00433衛保支應) (共113,865元，聯評分攤30,000元)","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-403","req_date":"2026-10-08","person":"人事室","div":"職場","cert_no":"00234-13","account":"物品","stage":"實支","summary":"付慶文堂刻印店-購置「代為決行」原子章所需費用-本預算職場","req_amt":190,"acct_status":"實支","ver_date":"2026-10-13","ver_amt":190,"vou_date":"2026-10-19","vou_no":"6366"},{"id":"EXP-404","req_date":"2026-10-14","person":"人事室","div":"健促","cert_no":"00234-14","account":"物品","stage":"實支","summary":"付慶文堂刻印店-購置「衛生稽查員 林翰祥」原子章所需費用-本預算健促","req_amt":190,"acct_status":"實支","ver_date":"2026-10-20","ver_amt":190,"vou_date":"2026-10-22","vou_no":"6522"},{"id":"EXP-405","req_date":"2026-11-09","person":"人事室","div":"癌症","cert_no":"00234-15","account":"物品","stage":"請購","summary":"付慶文堂刻印店-購置「技士 羅致浩」原子章所需費用-本預算癌症","req_amt":190,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-406","req_date":"2026-10-12","person":"杜翊寧","div":"癌症","cert_no":"00544-18","account":"一般事務費(口腔)","stage":"請購","summary":"付麥斯廣告股份有限公司-於孕婦及兒童健康手冊張貼「爸爸媽媽不嚼檳・守護寶貝好安心」宣導貼紙所需費用-本預算口腔(先改受託大林蒲0641支應,再轉受託口腔0646)","req_amt":0,"acct_status":"實支","ver_date":"2026-11-24","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-407","req_date":"2026-10-14","person":"潘佳佩","div":"癌症","cert_no":"","account":"一般事務費","stage":"請購","summary":"付旺展企業社-辦理癌症篩檢及工地口篩業務所需證書夾費用-本預算口腔(改00433衛保支應)","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-408","req_date":"2026-10-12","person":"企劃室","div":"職場","cert_no":"00230-11","account":"按日按件計資酬金","stage":"實支","summary":"付林瑞珠等2人-10/7辦理「高雄市政府衛生局健康資料釋出應用申請及審查作業程序會議」所需專家出席費-本預算職場","req_amt":5020,"acct_status":"實支","ver_date":"2026-10-28","ver_amt":5020,"vou_date":"2026-11-18","vou_no":"7144"},{"id":"EXP-409","req_date":"2026-10-29","person":"企劃室","div":"職場","cert_no":"00237-32","account":"一般事務費","stage":"實支","summary":"付余大松代墊-11/4辦理「高雄市政府衛生局健康資料釋出應用申請及審查作業程序草案第二次專家會議」會前會所需誤餐費用-本預算職場","req_amt":1800,"acct_status":"實支","ver_date":"2026-11-12","ver_amt":1800,"vou_date":"","vou_no":""},{"id":"EXP-410","req_date":"2026-10-29","person":"企劃室","div":"職場","cert_no":"00230按日 00237一般 00240旅費 00241短程","account":"按日按件計資酬金","stage":"請購","summary":"【完成，減簽2,240元】11/4辦理「高雄市政府衛生局健康資料釋出應用申請及審查作業程序草案第二次專家會議」所需費用-本預算職場","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-411","req_date":"2026-10-29","person":"企劃室","div":"職場","cert_no":"00230按日 00237一般 00240旅費 00241短程","account":"一般事務費","stage":"請購","summary":"【完成，減簽2,240元】11/4辦理「高雄市政府衛生局健康資料釋出應用申請及審查作業程序草案第二次專家會議」所需費用-本預算職場","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-412","req_date":"2026-10-29","person":"企劃室","div":"職場","cert_no":"00230按日 00237一般 00240旅費 00241短程","account":"國內旅費","stage":"請購","summary":"【完成，減簽2,240元】11/4辦理「高雄市政府衛生局健康資料釋出應用申請及審查作業程序草案第二次專家會議」所需費用-本預算職場","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-413","req_date":"2026-10-29","person":"企劃室","div":"職場","cert_no":"00230按日 00237一般 00240旅費 00241短程","account":"短程車資","stage":"請購","summary":"【完成，減簽2,240元】11/4辦理「高雄市政府衛生局健康資料釋出應用申請及審查作業程序草案第二次專家會議」所需費用-本預算職場","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-414","req_date":"2026-11-12","person":"企劃室","div":"職場","cert_no":"00230-13 00230-16","account":"按日按件計資酬金","stage":"實支","summary":"付劉俊傑等5人-11/4辦理「高雄市政府衛生局健康資料釋出應用申請及審查作業程序草案第二次專家會議」所需專家出席費-本預算職場","req_amt":12500,"acct_status":"實支","ver_date":"2026-11-12","ver_amt":12500,"vou_date":"","vou_no":""},{"id":"EXP-415","req_date":"2026-11-12","person":"企劃室","div":"職場","cert_no":"00237-55","account":"一般事務費","stage":"實支","summary":"付余大松代墊-11/4辦理「高雄市政府衛生局健康資料釋出應用申請及審查作業程序草案第二次專家會議」所需茶水費用-本預算職場","req_amt":1440,"acct_status":"實支","ver_date":"2026-11-12","ver_amt":1440,"vou_date":"","vou_no":""},{"id":"EXP-416","req_date":"2026-11-12","person":"企劃室","div":"職場","cert_no":"00240-27","account":"國內旅費","stage":"實支","summary":"付范建得等3人-11/4辦理「高雄市政府衛生局健康資料釋出應用申請及審查作業程序草案第二次專家會議」所需交通費-本預算職場","req_amt":9180,"acct_status":"實支","ver_date":"2026-11-12","ver_amt":9180,"vou_date":"","vou_no":""},{"id":"EXP-417","req_date":"2026-11-12","person":"企劃室","div":"職場","cert_no":"00241-20","account":"短程車資","stage":"實支","summary":"付沈政雄-11/4辦理「高雄市政府衛生局健康資料釋出應用申請及審查作業程序草案第二次專家會議」所需短程車資-本預算職場","req_amt":385,"acct_status":"實支","ver_date":"2026-11-12","ver_amt":385,"vou_date":"","vou_no":""},{"id":"EXP-418","req_date":"2026-11-12","person":"企劃室","div":"職場","cert_no":"00237-59","account":"一般事務費","stage":"實支","summary":"付范建得等3人-11/4辦理「高雄市政府衛生局健康資料釋出應用申請及審查作業程序草案第二次專家會議」所需匯費-本預算職場","req_amt":30,"acct_status":"實支","ver_date":"2026-11-12","ver_amt":30,"vou_date":"","vou_no":""},{"id":"EXP-419","req_date":"2026-10-13","person":"謝佳珍","div":"婦幼","cert_no":"00230-12","account":"按日按件計資酬金","stage":"實支","summary":"付謝佳珍代墊蔡慶璋等2人-10/14辦理高雄市政府「高層次超音波補助政策」討論會議所需專家出席費-本預算婦幼","req_amt":5000,"acct_status":"實支","ver_date":"2026-10-22","ver_amt":5000,"vou_date":"2026-11-16","vou_no":"7066"},{"id":"EXP-420","req_date":"2026-09-22","person":"許瑋真","div":"健促","cert_no":"","account":"國內旅費","stage":"請購","summary":"【完成】10/14至國衛院行辦理「本局提供之戶政資料」外部稽核作業所需差旅費-本預算健促","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-421","req_date":"2026-10-16","person":"許瑋真","div":"健促","cert_no":"00240-28","account":"國內旅費","stage":"實支","summary":"付許瑋真代墊-10/14至國衛院行辦理「本局提供之戶政資料」外部稽核作業所需差旅費-本預算健促","req_amt":2334,"acct_status":"實支","ver_date":"2026-10-16","ver_amt":2334,"vou_date":"","vou_no":""},{"id":"EXP-422","req_date":"2026-10-16","person":"謝梅珍","div":"健促","cert_no":"00240-29","account":"國內旅費","stage":"實支","summary":"付謝梅珍代墊-10/14至國衛院行辦理「本局提供之戶政資料」外部稽核作業所需差旅費-本預算健促","req_amt":2334,"acct_status":"實支","ver_date":"2026-10-16","ver_amt":2334,"vou_date":"","vou_no":""},{"id":"EXP-423","req_date":"2026-10-16","person":"杜翊寧","div":"癌症","cert_no":"00544-37","account":"一般事務費(口腔)","stage":"實支","summary":"付嘉聯實業股份有限公司-辦理口腔癌暨檳榔危害防制業務購置「口腔健康促進工具(牙刷牙膏組)」所需費用-本預算口腔","req_amt":145800,"acct_status":"實支","ver_date":"2026-10-30","ver_amt":145800,"vou_date":"2026-11-10","vou_no":"6912"},{"id":"EXP-424","req_date":"2026-10-21","person":"杜翊寧","div":"癌症","cert_no":"00544-32","account":"一般事務費(口腔)","stage":"實支","summary":"付多澄國際有限公司-設計及輸出「115年縣市口腔癌防治力」海報所需費用-本預算口腔","req_amt":3500,"acct_status":"實支","ver_date":"2026-11-11","ver_amt":3500,"vou_date":"2026-11-18","vou_no":"7144"},{"id":"EXP-425","req_date":"2026-10-22","person":"黃麗雀","div":"婦幼","cert_no":"00231-14","account":"按日按件計資酬金","stage":"實支","summary":"付黃麗雀代墊-11/4辦理「兒童發展篩檢教育訓練」所需講師費-本預算婦幼","req_amt":2000,"acct_status":"實支","ver_date":"2026-11-04","ver_amt":2000,"vou_date":"2026-11-14","vou_no":"7066"},{"id":"EXP-426","req_date":"2026-10-22","person":"周育微","div":"婦幼","cert_no":"00537通訊 00544一般","account":"通訊費(口腔)","stage":"請購","summary":"印製及寄發「116年度兒童口腔保健護照」所需費用-本預算口腔","req_amt":101347,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-427","req_date":"2026-10-22","person":"周育微","div":"婦幼","cert_no":"00537通訊 00544一般","account":"一般事務費(口腔)","stage":"請購","summary":"印製及寄發「116年度兒童口腔保健護照」所需費用-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-428","req_date":"","person":"周育微","div":"婦幼","cert_no":"00537-2","account":"未歸類科目","stage":"請購","summary":"付OO-寄發「116年度兒童口腔保健護照」所需費用-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-429","req_date":"2026-12-02","person":"周育微","div":"婦幼","cert_no":"00544-33","account":"一般事務費(口腔)","stage":"請購","summary":"付晉好企業行-印製「116年度兒童口腔保健護照」所需費用-本預算口腔","req_amt":54675,"acct_status":"實支","ver_date":"2026-12-02","ver_amt":54675,"vou_date":"","vou_no":""},{"id":"EXP-430","req_date":"2026-10-22","person":"謝佳珍","div":"婦幼","cert_no":"00237-54","account":"一般事務費","stage":"實支","summary":"付謝佳珍代墊-辦理本局月經貧窮關懷計畫所需生理用品-本預算婦幼","req_amt":4720,"acct_status":"實支","ver_date":"2026-11-06","ver_amt":4720,"vou_date":"2026-11-16","vou_no":"7066"},{"id":"EXP-431","req_date":"2026-10-27","person":"吳宜樺","div":"婦幼","cert_no":"00536按日 00544一般","account":"按日按件計資酬金(口腔)","stage":"請購","summary":"製作本局「貝氏刷牙法動畫」所需費用-本預算口腔","req_amt":2440,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-432","req_date":"2026-10-27","person":"吳宜樺","div":"婦幼","cert_no":"00536按日 00544一般","account":"一般事務費(口腔)","stage":"請購","summary":"製作本局「貝氏刷牙法動畫」所需費用-本預算口腔","req_amt":142000,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-433","req_date":"","person":"吳宜樺","div":"婦幼","cert_no":"00544-34","account":"未歸類科目","stage":"實支","summary":"付-製作本局「貝氏刷牙法動畫」所需費用-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-434","req_date":"","person":"吳宜樺","div":"婦幼","cert_no":"00536-5","account":"未歸類科目","stage":"實支","summary":"付-製作本局「貝氏刷牙法動畫」所需腳本及影片內容審查費用-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-435","req_date":"2026-10-27","person":"杜翊寧","div":"癌症","cert_no":"00545-4","account":"國內旅費(口腔)","stage":"請購","summary":"12/5至台北參加「2026年全球口腔癌治理峰會」所需費用-本預算口腔","req_amt":3090,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-436","req_date":"2026-10-30","person":"杜翊寧","div":"癌症","cert_no":"00544-36","account":"一般事務費(口腔)","stage":"請購","summary":"付台灣大車隊股份有限公司-辦理「無檳人生・青春加分」青少年檳榔危害防制計程車及影廳宣導」所需費用-本預算口腔(先改受託大林蒲0641支應,再轉受託口腔0646)","req_amt":0,"acct_status":"實支","ver_date":"2026-11-24","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-437","req_date":"2026-10-30","person":"杜翊寧","div":"癌症","cert_no":"00537-3","account":"通訊費(口腔)","stage":"實支","summary":"付廖靜珠代墊-寄送口腔癌暨檳榔危害防制業務宣導單張所需郵資費用-本預算口腔(先改受託大林蒲0641支應,再轉受託口腔0646)","req_amt":0,"acct_status":"實支","ver_date":"2026-11-10","ver_amt":0,"vou_date":"2026-11-19","vou_no":"7168"},{"id":"EXP-438","req_date":"2026-11-06","person":"謝佳珍","div":"婦幼","cert_no":"00230按日 00237一般","account":"按日按件計資酬金","stage":"請購","summary":"【完成，減簽760元】召開高雄市「高層次超音波補助政策(草案)」專家討論會議所需費用-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-439","req_date":"2026-11-06","person":"謝佳珍","div":"婦幼","cert_no":"00230按日 00237一般","account":"一般事務費","stage":"請購","summary":"【完成，減簽760元】召開高雄市「高層次超音波補助政策(草案)」專家討論會議所需費用-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-440","req_date":"2026-11-06","person":"謝佳珍","div":"婦幼","cert_no":"00230按日 00237一般","account":"國內旅費","stage":"請購","summary":"【完成，減簽760元】召開高雄市「高層次超音波補助政策(草案)」專家討論會議所需費用-本預算婦幼","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-441","req_date":"2026-11-13","person":"謝佳珍","div":"婦幼","cert_no":"00230-14","account":"按日按件計資酬金","stage":"實支","summary":"付謝佳珍代墊陳春木等2人-11/12辦理「高雄市高層次超音波補助專家討論會議」所需專家出席費-本預算婦幼","req_amt":5000,"acct_status":"實支","ver_date":"2026-11-13","ver_amt":5000,"vou_date":"","vou_no":""},{"id":"EXP-442","req_date":"2026-11-19","person":"謝佳珍","div":"婦幼","cert_no":"00230-15","account":"按日按件計資酬金","stage":"實支","summary":"付蔡慶璋等4人-11/12辦理「高雄市高層次超音波補助專家討論會議」所需專家出席費-本預算婦幼","req_amt":10000,"acct_status":"實支","ver_date":"2026-11-19","ver_amt":10000,"vou_date":"","vou_no":""},{"id":"EXP-443","req_date":"2026-11-19","person":"謝佳珍","div":"婦幼","cert_no":"00237-52","account":"一般事務費","stage":"實支","summary":"付蔡慶璋等4人-11/12辦理「高雄市高層次超音波補助專家討論會議」所需匯費-本預算婦幼","req_amt":40,"acct_status":"實支","ver_date":"2026-11-19","ver_amt":40,"vou_date":"","vou_no":""},{"id":"EXP-444","req_date":"2026-11-02","person":"劉紀嫻","div":"癌症","cert_no":"00544-38","account":"一般事務費(口腔)","stage":"請購","summary":"擴大癌篩資訊傳播辦理癌症防治公車廣告宣導所需費用-本預算口腔(改00433衛保支應)","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-445","req_date":"2026-11-10","person":"杜翊寧","div":"癌症","cert_no":"00544-41","account":"一般事務費(口腔)","stage":"實支","summary":"付劉雅雯-設計「口腔癌高癌化個案篩檢邀約卡」所需費用-本預算口腔","req_amt":1500,"acct_status":"實支","ver_date":"2026-12-02","ver_amt":1500,"vou_date":"","vou_no":""},{"id":"EXP-446","req_date":"2026-11-10","person":"林麗芳","div":"職場","cert_no":"00234-16","account":"物品","stage":"實支","summary":"付旺展企業社-辦理遮蔽健管科辦公設備及物品所需費用-本預算職場","req_amt":400,"acct_status":"實支","ver_date":"2026-11-17","ver_amt":400,"vou_date":"","vou_no":""},{"id":"EXP-447","req_date":"2026-11-11","person":"沈筱雅","div":"健促","cert_no":"00226-1","account":"其他業務租金","stage":"實支","summary":"付瑋勝電訊科技股份有限公司-辦理整合性長者健康促進計畫所需租賃倉庫之租金費用-本預算健促","req_amt":33160,"acct_status":"實支","ver_date":"2026-11-23","ver_amt":33160,"vou_date":"","vou_no":""},{"id":"EXP-448","req_date":"2026-11-17","person":"林翰祥","div":"健促","cert_no":"00240-31","account":"國內旅費","stage":"請購","summary":"至橋頭南訓中心參加「公務人員基礎訓練」所需差旅費用-本預算健促","req_amt":155,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-449","req_date":"2026-11-17","person":"杜翊寧","div":"癌症","cert_no":"00544-42","account":"一般事務費(口腔)","stage":"請購","summary":"為提升民眾對口腔癌暨檳榔健康危害認知所需購置個人衛生健促工具(旅行5件組)費用-本預算口腔","req_amt":135000,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-450","req_date":"2026-11-18","person":"蕭榆穎","div":"癌症","cert_no":"00543-001","account":"未歸類科目","stage":"請購","summary":"辦理健康管理科HPV業務所需疫苗分攤款費用-本預算癌症(22,918,560元)","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-451","req_date":"2026-11-19","person":"吳宜樺","div":"婦幼","cert_no":"00544-29","account":"一般事務費(口腔)","stage":"請購","summary":"配合國際身障日設攤宣導所需購置口腔健康衛教品費用-本預算口腔","req_amt":16750,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-452","req_date":"2026-11-19","person":"吳宜樺","div":"婦幼","cert_no":"00544-44","account":"一般事務費(口腔)","stage":"請購","summary":"【取消此項請購】辦理口腔健康促進宣導成果集點活動所需購置商品禮券費用-本預算口腔","req_amt":0,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-453","req_date":"2026-11-19","person":"吳宜樺","div":"婦幼","cert_no":"00540-1","account":"物品(口腔)","stage":"實支","summary":"付鵬鈞科技有限公司-辦理口腔健康促進計畫所需購置碳粉匣費用-本預算口腔","req_amt":25708,"acct_status":"實支","ver_date":"2026-12-02","ver_amt":25708,"vou_date":"","vou_no":""},{"id":"EXP-454","req_date":"2026-11-24","person":"謝佳珍","div":"婦幼","cert_no":"00237-60","account":"一般事務費","stage":"請購","summary":"印製115年市政行銷小紅包所需費用-本預算婦幼","req_amt":650,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-455","req_date":"2026-11-24","person":"杜翊寧","div":"癌症","cert_no":"00545-2","account":"國內旅費(口腔)","stage":"請購","summary":"12/3至台北參加「115年縣市口腔癌防治力調查」頒獎記者會所需費用-本預算口腔","req_amt":3090,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-456","req_date":"2026-11-25","person":"郭淑茵","div":"職場","cert_no":"00225-15","account":"資訊服務費","stage":"實支","summary":"付百羽科技有限公司-電腦維修、硬碟檢查測試、系統整理更新等費用-本預算職場","req_amt":2600,"acct_status":"實支","ver_date":"2026-12-02","ver_amt":2600,"vou_date":"","vou_no":""},{"id":"EXP-457","req_date":"2026-11-26","person":"郭淑茵","div":"職場","cert_no":"00237-62","account":"一般事務費","stage":"實支","summary":"付李盈菁代墊-辦理11/26職場健康股業務檢討會議所需誤餐費-本預算職場","req_amt":1500,"acct_status":"實支","ver_date":"2026-12-02","ver_amt":1500,"vou_date":"","vou_no":""},{"id":"EXP-458","req_date":"2026-10-30","person":"陳冠廷","div":"癌症","cert_no":"00225-16","account":"資訊服務費","stage":"實支","summary":"付好想股份有限公司-辦理「115年度雄GO健康篩檢管理系統」無障礙標章申請所需費用-本預算癌症 【1151106簽准自獎補助(凍卵)流用102,375元辦理此項無障礙標章申請】","req_amt":102375,"acct_status":"實支","ver_date":"2026-11-30","ver_amt":102375,"vou_date":"","vou_no":""},{"id":"EXP-459","req_date":"2026-12-02","person":"盧易佐","div":"職場","cert_no":"00234-17","account":"物品","stage":"請購","summary":"印製健管科職場股同仁所需彩色名片費用-本預算職場","req_amt":960,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""},{"id":"EXP-460","req_date":"2026-12-03","person":"吳宜樺","div":"婦幼","cert_no":"00237-063","account":"一般事務費","stage":"請購","summary":"辦理產後護理之家護理人員職登所需印章-本預算婦幼","req_amt":1445,"acct_status":"未核銷","ver_date":"","ver_amt":0,"vou_date":"","vou_no":""}]};
+const DIV_BUDGETS = {
+  '健促': 582000,
+  '癌症': 3328008,
+  '職場': 850000,
+  '婦幼': 1314000
+};
+
+let state = {
+  data: JSON.parse(localStorage.getItem('kcg_erp_115_v2')) || JSON.parse(JSON.stringify(RAW_DATA)),
+  view: 'dashboard',
+  selectedDiv: 'ALL',
+  searchQuery: '',
+  stageFilter: 'ALL',
+  statusFilter: 'ALL',
+  accountFilter: 'ALL'
+};
+
+function persist() {
+  localStorage.setItem('kcg_erp_115_v2', JSON.stringify(state.data));
+  updateSidebarBadges();
+}
+
+function fmt(n) {
+  return Number(n || 0).toLocaleString('zh-TW');
+}
+
+function updateSidebarBadges() {
+  document.getElementById('count-ledger').textContent = state.data.ledger.length;
+  const unver = state.data.ledger.filter(r => (r.req_amt - r.ver_amt) > 0 && r.ver_amt === 0).length;
+  document.getElementById('count-unver').textContent = unver;
+  
+  const overCount = state.data.budget_master.filter(bm => {
+    const req = state.data.ledger.filter(r => r.account === bm.account).reduce((s, r) => s + Number(r.req_amt || 0), 0);
+    return (bm.budget - req) < 0;
+  }).length;
+  document.getElementById('count-over').textContent = overCount;
+
+  ['健促', '癌症', '職場', '婦幼'].forEach(div => {
+    const req = state.data.ledger.filter(r => r.div === div).reduce((s, r) => s + Number(r.req_amt || 0), 0);
+    const rem = DIV_BUDGETS[div] - req;
+    const badge = document.getElementById('badge-' + div);
+    if (rem < 0) {
+      badge.textContent = '超支';
+      badge.className = 'node-tag alert';
+    } else if (rem / DIV_BUDGETS[div] < 0.05) {
+      badge.textContent = '緊縮';
+      badge.className = 'node-tag';
+      badge.style.background = '#d97706';
+    } else {
+      badge.textContent = '正常';
+      badge.className = 'node-tag';
+      badge.style.background = '#334155';
+    }
+  });
+}
+
+function setActiveNav(navId) {
+  document.querySelectorAll('.tree-node').forEach(el => el.classList.remove('active'));
+  const el = document.getElementById(navId);
+  if (el) el.classList.add('active');
+}
+
+function selectOrg(div, targetView) {
+  state.selectedDiv = div;
+  state.statusFilter = 'ALL';
+  state.accountFilter = 'ALL';
+  state.view = targetView;
+  setActiveNav(div === 'ALL' ? 'nav-' + targetView : 'nav-div-' + div);
+  render();
+}
+
+function switchView(viewName) {
+  state.view = viewName;
+  if (viewName !== 'ledger') state.selectedDiv = 'ALL';
+  setActiveNav('nav-' + viewName);
+  render();
+}
+
+function filterUnverified() {
+  state.view = 'ledger';
+  state.selectedDiv = 'ALL';
+  state.statusFilter = 'UNVERIFIED';
+  setActiveNav('nav-unverified');
+  render();
+}
+
+function render() {
+  const container = document.getElementById('view-container');
+  const bc = document.getElementById('breadcrumb-text');
+  
+  if (state.view === 'dashboard') {
+    bc.innerHTML = '位置：<strong>健康管理科</strong> ＞ <strong>115年度預算執行總覽儀表板</strong>';
+    renderDashboard(container);
+  } else if (state.view === 'ledger') {
+    const divLabel = state.selectedDiv === 'ALL' ? '全科明細' : state.selectedDiv + '股';
+    bc.innerHTML = `位置：<strong>健康管理科</strong> ＞ <strong>${divLabel}</strong> ＞ <strong>經費動支流水帳</strong>`;
+    renderLedger(container);
+  } else if (state.view === 'budget') {
+    bc.innerHTML = '位置：<strong>健康管理科</strong> ＞ <strong>財務控帳模組</strong> ＞ <strong>預算用途別主檔 (27科目)</strong>';
+    renderBudgetMaster(container, false);
+  } else if (state.view === 'overbudget') {
+    bc.innerHTML = '位置：<strong>健康管理科</strong> ＞ <strong>財務控帳模組</strong> ＞ <strong>超支科目流用檢核清單</strong>';
+    renderBudgetMaster(container, true);
+  }
+}
+
+function renderDashboard(el) {
+  const totalBudget = 6074008;
+  const totalReq = state.data.ledger.reduce((s, r) => s + Number(r.req_amt || 0), 0);
+  const totalVer = state.data.ledger.reduce((s, r) => s + Number(r.ver_amt || 0), 0);
+  const totalRem = totalBudget - totalReq;
+  const reqRate = ((totalReq / totalBudget) * 100).toFixed(2);
+  const verRate = ((totalVer / totalBudget) * 100).toFixed(2);
+
+  let divRows = '';
+  ['健促', '癌症', '職場', '婦幼'].forEach(div => {
+    const b = DIV_BUDGETS[div];
+    const req = state.data.ledger.filter(r => r.div === div).reduce((s, r) => s + Number(r.req_amt || 0), 0);
+    const ver = state.data.ledger.filter(r => r.div === div).reduce((s, r) => s + Number(r.ver_amt || 0), 0);
+    const rem = b - req;
+    const rate = ((req / b) * 100).toFixed(1);
+    const vRate = ((ver / b) * 100).toFixed(1);
+    const pill = rem < 0 
+      ? '<span class="pill pill-bad">⚠️ 簽證超支</span>' 
+      : (rem / b < 0.05 ? '<span class="pill pill-warn">額度緊縮</span>' : '<span class="pill pill-ok">正常執行</span>');
+    const barClass = rem < 0 ? 'danger' : (rem / b < 0.05 ? 'warning' : '');
+    
+    divRows += `
+      <tr style="cursor:pointer" onclick="selectOrg('${div}', 'ledger')">
+        <td><strong>${div}股</strong></td>
+        <td class="num">$${fmt(b)}</td>
+        <td class="num">$${fmt(req)}</td>
+        <td class="num" style="color:${rem < 0 ? '#dc2626' : '#059669'};font-weight:700;">$${fmt(rem)}</td>
+        <td class="num">$${fmt(ver)}</td>
+        <td style="width:160px;">
+          <div style="display:flex;justify-content:space-between;font-size:11px;">
+            <span>簽證 ${rate}%</span><span>實支 ${vRate}%</span>
+          </div>
+          <div class="prog-wrap"><div class="prog-fill ${barClass}" style="width:${Math.min(100, rate)}%"></div></div>
+        </td>
+        <td>${pill}</td>
+      </tr>
+    `;
+  });
+
+  const overAccts = state.data.budget_master.map(bm => {
+    const req = state.data.ledger.filter(r => r.account === bm.account).reduce((s, r) => s + Number(r.req_amt || 0), 0);
+    const ver = state.data.ledger.filter(r => r.account === bm.account).reduce((s, r) => s + Number(r.ver_amt || 0), 0);
+    return { ...bm, req, ver, rem: bm.budget - req };
+  }).filter(x => x.rem < 0).sort((a, b) => a.rem - b.rem);
+
+  let alertRows = overAccts.map(a => `
+    <tr style="cursor:pointer" onclick="state.accountFilter='${a.account}'; switchView('ledger');">
+      <td><span class="pill pill-info">${a.source}</span></td>
+      <td><strong>${a.account}</strong></td>
+      <td>${a.cert_default || '—'}</td>
+      <td class="num">$${fmt(a.budget)}</td>
+      <td class="num">$${fmt(a.req)}</td>
+      <td class="num" style="color:#dc2626;font-weight:700;">$${fmt(a.rem)}</td>
+      <td class="num">$${fmt(a.ver)}</td>
+    </tr>
+  `).join('');
+
+  el.innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-title">115年 業務費核定總預算</div>
+        <div class="kpi-val">$${fmt(totalBudget)}</div>
+        <div class="kpi-sub">本預算 $3,364,000 ＋ 口腔(檳榔) $2,762,000</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">全科簽證累計 (已請購控帳)</div>
+        <div class="kpi-val" style="color:#0284c7;">$${fmt(totalReq)}</div>
+        <div class="kpi-sub">簽證執行率：<strong>${reqRate}%</strong></div>
+        <div class="prog-wrap"><div class="prog-fill" style="width:${Math.min(100, reqRate)}%"></div></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">全科實支累計 (已完成核銷)</div>
+        <div class="kpi-val" style="color:#059669;">$${fmt(totalVer)}</div>
+        <div class="kpi-sub">實支執行率：<strong>${verRate}%</strong> (未核銷餘額 $${fmt(totalReq - totalVer)})</div>
+        <div class="prog-wrap"><div class="prog-fill" style="background:#059669;width:${Math.min(100, verRate)}%"></div></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">全科簽證剩餘可用額度</div>
+        <div class="kpi-val" style="color:${totalRem < 0 ? '#dc2626' : '#0f172a'};">$${fmt(totalRem)}</div>
+        <div class="kpi-sub">超支科目數：<strong>${overAccts.length} 項</strong> (需辦理流用或減簽)</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span>🏢 各組織股別預算執行控帳表 (點擊任一股別可直接鑽取該股明細)</span>
+        <span style="font-size:12px;color:#64748b;">即時 SUMIFS 連動加總</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>組織股別</th>
+              <th class="num">核定預算數</th>
+              <th class="num">簽證累計 (請購)</th>
+              <th class="num">簽證剩餘額度</th>
+              <th class="num">實支累計 (核銷)</th>
+              <th>執行進度條</th>
+              <th>ERP 控帳狀態</th>
+            </tr>
+          </thead>
+          <tbody>${divRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span>🚨 科目超支預警清單 (簽證累計大於原始分配預算，點擊可檢視明細)</span>
+        <span class="pill pill-bad">共 ${overAccts.length} 個科目需注意</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>預算來源</th>
+              <th>會計用途別科目</th>
+              <th>預設簽證號</th>
+              <th class="num">原編預算數</th>
+              <th class="num">目前簽證累計</th>
+              <th class="num">超支差額</th>
+              <th class="num">目前實支累計</th>
+            </tr>
+          </thead>
+          <tbody>${alertRows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderLedger(el) {
+  const acctOptions = ['<option value="ALL">全部會計科目 (27項)</option>']
+    .concat(state.data.budget_master.map(b => `<option value="${b.account}" ${state.accountFilter === b.account ? 'selected' : ''}>${b.account}</option>`))
+    .join('');
+
+  const filtered = state.data.ledger.filter(r => {
+    if (state.selectedDiv !== 'ALL' && r.div !== state.selectedDiv) return false;
+    if (state.stageFilter !== 'ALL' && r.stage !== state.stageFilter) return false;
+    if (state.accountFilter !== 'ALL' && r.account !== state.accountFilter) return false;
+    if (state.statusFilter === 'UNVERIFIED' && !((r.req_amt - r.ver_amt) > 0 && r.ver_amt === 0)) return false;
+    if (state.statusFilter === 'VERIFIED' && !(r.ver_amt > 0)) return false;
+    if (state.searchQuery) {
+      const q = state.searchQuery.toLowerCase();
+      const hay = `${r.id} ${r.person} ${r.cert_no} ${r.account} ${r.summary} ${r.vou_no}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const sumReq = filtered.reduce((s, r) => s + Number(r.req_amt || 0), 0);
+  const sumVer = filtered.reduce((s, r) => s + Number(r.ver_amt || 0), 0);
+
+  const rowsHtml = filtered.map(r => {
+    const diff = Number(r.req_amt || 0) - Number(r.ver_amt || 0);
+    const stPill = r.ver_amt > 0 
+      ? '<span class="pill pill-ok">實支已核銷</span>' 
+      : (r.req_amt > 0 ? '<span class="pill pill-warn">請購未核銷</span>' : '<span class="pill pill-info">備查/減簽</span>');
+    return `
+      <tr>
+        <td style="font-family:Consolas,monospace;font-weight:700;">${r.id}</td>
+        <td style="white-space:nowrap;">${r.req_date || '—'}</td>
+        <td style="white-space:nowrap;">${r.person || '—'}</td>
+        <td><span class="pill pill-info">${r.div}</span></td>
+        <td style="font-family:Consolas,monospace;">${r.cert_no || '—'}</td>
+        <td style="white-space:nowrap;font-weight:600;">${r.account}</td>
+        <td>${stPill}</td>
+        <td style="max-width:320px;line-height:1.4;">${r.summary}</td>
+        <td class="num">$${fmt(r.req_amt)}</td>
+        <td class="num" style="color:#059669;font-weight:600;">$${fmt(r.ver_amt)}</td>
+        <td class="num" style="color:${diff > 0 ? '#d97706' : '#64748b'};">$${fmt(diff)}</td>
+        <td style="font-family:Consolas,monospace;">${r.vou_no || '—'}</td>
+        <td style="white-space:nowrap;">
+          <button class="tool-btn" style="padding:2px 7px;font-size:11px;" onclick="editExpense('${r.id}')">編輯/核銷</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="panel">
+      <div class="panel-header">
+        <span>🧾 經費動支明細流水帳 (篩選結果：${filtered.length} 筆)</span>
+        <div style="font-size:12.5px;">
+          篩選請購合計：<strong style="color:#0284c7;">$${fmt(sumReq)}</strong> ｜ 
+          篩選實支合計：<strong style="color:#059669;">$${fmt(sumVer)}</strong>
+        </div>
+      </div>
+      <div class="filter-bar">
+        <input type="text" id="q-input" placeholder="🔍 搜尋摘要、承辦人、簽證號、憑單..." value="${state.searchQuery}" oninput="onSearch(this.value)" style="width:240px;">
+        <select onchange="state.selectedDiv=this.value; render();">
+          <option value="ALL" ${state.selectedDiv==='ALL'?'selected':''}>全部股別</option>
+          <option value="健促" ${state.selectedDiv==='健促'?'selected':''}>健促股</option>
+          <option value="癌症" ${state.selectedDiv==='癌症'?'selected':''}>癌症股</option>
+          <option value="職場" ${state.selectedDiv==='職場'?'selected':''}>職場股</option>
+          <option value="婦幼" ${state.selectedDiv==='婦幼'?'selected':''}>婦幼股</option>
+        </select>
+        <select onchange="state.accountFilter=this.value; render();" style="max-width:200px;">
+          ${acctOptions}
+        </select>
+        <select onchange="state.statusFilter=this.value; render();">
+          <option value="ALL" ${state.statusFilter==='ALL'?'selected':''}>全部核銷狀態</option>
+          <option value="UNVERIFIED" ${state.statusFilter==='UNVERIFIED'?'selected':''}>⏳ 僅看請購未核銷</option>
+          <option value="VERIFIED" ${state.statusFilter==='VERIFIED'?'selected':''}>✅ 僅看已完成實支</option>
+        </select>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>傳票號</th>
+              <th>請購日期</th>
+              <th>承辦人</th>
+              <th>股別</th>
+              <th>簽證編號</th>
+              <th>會計科目</th>
+              <th>控帳狀態</th>
+              <th>經費摘要</th>
+              <th class="num">請購金額</th>
+              <th class="num">實支金額</th>
+              <th class="num">未核銷餘額</th>
+              <th>憑單編號</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  const inp = document.getElementById('q-input');
+  if (inp && state.searchQuery) {
+    inp.focus();
+    inp.setSelectionRange(inp.value.length, inp.value.length);
+  }
+}
+
+function onSearch(val) {
+  state.searchQuery = val;
+  render();
+}
+
+function renderBudgetMaster(el, onlyOver) {
+  let list = state.data.budget_master.map(bm => {
+    const req = state.data.ledger.filter(r => r.account === bm.account).reduce((s, r) => s + Number(r.req_amt || 0), 0);
+    const ver = state.data.ledger.filter(r => r.account === bm.account).reduce((s, r) => s + Number(r.ver_amt || 0), 0);
+    return { ...bm, req, ver, rem: bm.budget - req };
+  });
+  if (onlyOver) list = list.filter(x => x.rem < 0).sort((a, b) => a.rem - b.rem);
+
+  const rows = list.map(bm => {
+    const pill = bm.rem < 0 
+      ? '<span class="pill pill-bad">超支</span>' 
+      : (bm.budget === 0 && bm.req === 0 ? '<span class="pill pill-info">無編列</span>' : '<span class="pill pill-ok">正常</span>');
+    return `
+      <tr style="cursor:pointer" onclick="state.accountFilter='${bm.account}'; switchView('ledger');">
+        <td><span class="pill pill-info">${bm.source}</span></td>
+        <td><strong>${bm.account}</strong></td>
+        <td style="font-family:Consolas,monospace;">${bm.cert_default || '—'}</td>
+        <td class="num">$${fmt(bm.budget)}</td>
+        <td class="num">$${fmt(bm.req)}</td>
+        <td class="num" style="color:${bm.rem < 0 ? '#dc2626' : '#059669'};font-weight:700;">$${fmt(bm.rem)}</td>
+        <td class="num">$${fmt(bm.ver)}</td>
+        <td class="num">$${fmt(bm.req - bm.ver)}</td>
+        <td>${pill}</td>
+      </tr>
+    `;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="panel">
+      <div class="panel-header">
+        <span>${onlyOver ? '🚨 超支科目流用檢核清單 (點擊可鑽取明細)' : '📒 115年度預算用途別科目主檔 (點擊任一科目可檢視該科目所有傳票明細)'}</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>預算來源</th>
+              <th>會計用途別科目</th>
+              <th>系統控帳簽證號</th>
+              <th class="num">核定預算數</th>
+              <th class="num">簽證累計 (SUMIFS)</th>
+              <th class="num">簽證剩餘額度</th>
+              <th class="num">實支累計 (SUMIFS)</th>
+              <th class="num">待核銷餘額</th>
+              <th>狀態</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function populateAccountSelect() {
+  const sel = document.getElementById('f-account');
+  sel.innerHTML = state.data.budget_master.map(b => 
+    `<option value="${b.account}">[${b.source}] ${b.account} (簽證號:${b.cert_default || '無'})</option>`
+  ).join('');
+}
+
+function openModal(item = null) {
+  populateAccountSelect();
+  document.getElementById('modal-title').textContent = item ? `編輯動支傳票 (${item.id})` : '新增經費動支傳票';
+  document.getElementById('f-id').value = item ? item.id : '';
+  document.getElementById('f-req-date').value = item ? item.req_date : new Date().toISOString().slice(0,10);
+  document.getElementById('f-person').value = item ? item.person : '薛慈雯';
+  document.getElementById('f-div').value = item ? item.div : (state.selectedDiv !== 'ALL' ? state.selectedDiv : '職場');
+  document.getElementById('f-cert').value = item ? item.cert_no : '';
+  if (item) document.getElementById('f-account').value = item.account;
+  document.getElementById('f-stage').value = item ? item.stage : '請購';
+  document.getElementById('f-req-amt').value = item ? item.req_amt : 0;
+  document.getElementById('f-ver-date').value = item ? item.ver_date : '';
+  document.getElementById('f-ver-amt').value = item ? item.ver_amt : 0;
+  document.getElementById('f-vou-date').value = item ? item.vou_date : '';
+  document.getElementById('f-vou-no').value = item ? item.vou_no : '';
+  document.getElementById('f-summary').value = item ? item.summary : '';
+  document.getElementById('expense-modal').classList.add('open');
+}
+
+function editExpense(id) {
+  const item = state.data.ledger.find(r => r.id === id);
+  if (item) openModal(item);
+}
+
+function closeModal() {
+  document.getElementById('expense-modal').classList.remove('open');
+}
+
+function saveExpense() {
+  const id = document.getElementById('f-id').value;
+  const obj = {
+    id: id || `EXP-${String(state.data.ledger.length + 1).padStart(3, '0')}`,
+    req_date: document.getElementById('f-req-date').value,
+    person: document.getElementById('f-person').value.trim(),
+    div: document.getElementById('f-div').value,
+    cert_no: document.getElementById('f-cert').value.trim(),
+    account: document.getElementById('f-account').value,
+    stage: document.getElementById('f-stage').value,
+    req_amt: Number(document.getElementById('f-req-amt').value || 0),
+    ver_date: document.getElementById('f-ver-date').value,
+    ver_amt: Number(document.getElementById('f-ver-amt').value || 0),
+    vou_date: document.getElementById('f-vou-date').value,
+    vou_no: document.getElementById('f-vou-no').value.trim(),
+    summary: document.getElementById('f-summary').value.trim(),
+    acct_status: Number(document.getElementById('f-ver-amt').value || 0) > 0 ? '實支' : '未核銷'
+  };
+  
+  if (id) {
+    const idx = state.data.ledger.findIndex(r => r.id === id);
+    if (idx !== -1) state.data.ledger[idx] = obj;
+  } else {
+    state.data.ledger.unshift(obj);
+  }
+  persist();
+  closeModal();
+  render();
+}
+
+function exportCSV() {
+  const headers = ['傳票編號','請購日期','承辦人','股別','簽證編號','會計科目','動支階段','摘要','請購金額','核銷日期','實支金額','憑單日期','憑單編號'];
+  const lines = [headers.join(',')];
+  state.data.ledger.forEach(r => {
+    const row = [
+      r.id, r.req_date, r.person, r.div, r.cert_no, r.account, r.stage,
+      `"${(r.summary || '').replace(/"/g, '""')}"`,
+      r.req_amt, r.ver_date, r.ver_amt, r.vou_date, r.vou_no
+    ];
+    lines.push(row.join(','));
+  });
+  const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '115年健康管理科_ERP經費控帳明細.csv';
+  a.click();
+}
+
+function resetData() {
+  if (confirm('確定要清除本機暫存修改，還原為原始上傳的試帳資料嗎？')) {
+    localStorage.removeItem('kcg_erp_115_v2');
+    state.data = JSON.parse(JSON.stringify(RAW_DATA));
+    updateSidebarBadges();
+    render();
+  }
+}
+
+updateSidebarBadges();
+render();
+</script>
+</body>
+</html>
